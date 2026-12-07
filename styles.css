@@ -179,6 +179,7 @@ html[data-view="pc"] .main-content {
 
 /* Live Sync Bar */
 .live-sync-bar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -211,6 +212,7 @@ html[data-view="pc"] .main-content {
 
 .sync-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
   flex-shrink: 0;
@@ -225,6 +227,57 @@ html[data-view="pc"] .main-content {
   min-height: 32px !important;
   padding: 0.2rem 0.5rem !important;
   font-size: 0.75rem !important;
+}
+
+/* Standalone Static Host Key Slot (Only shown on github.io / external static hosts) */
+.standalone-key-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.standalone-key-slot:empty {
+  display: none;
+}
+
+.standalone-key-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 45;
+  width: min(320px, 86vw);
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
+  display: none;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.standalone-key-popover.open {
+  display: flex;
+}
+
+.standalone-key-help {
+  margin: 0;
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.standalone-key-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.standalone-key-row .input {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  font-size: 0.75rem;
 }
 
 /* Cards */
@@ -257,7 +310,7 @@ html[data-view="pc"] .main-content {
   color: var(--text-muted);
 }
 
-/* Buttons & Inputs (>=44px touch targets in mobile) */
+/* Buttons & Inputs */
 .btn {
   display: inline-flex;
   align-items: center;

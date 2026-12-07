@@ -4,70 +4,61 @@ Live institutional equity, options flow, and quantitative strategy backtesting t
 
 ---
 
-## 1. Architecture Overview
+## 1. Architecture & Modular File Breakdown
 
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│ Equity Ascending Frontend (React SPA / Static GitHub Pages Build)    │
-│ • Markets (MoneyVest Greed Index, Cap Treemap, Watchlist Sparklines) │
-│ • Big Money (Pelosi, Coatue, Duquesne, Berkshire, Tiger, Bridgewater)│
-│ • Options (15-Stock Alpha Screener) & Live Option Chain Ladder       │
-│ • Backtest (3-Strategy Matrix, Rebalance Digest, Gemini Advisor)     │
-│ • Pulse (Sector Rotation SVG & Local Flow Alert Threshold Rules)     │
-└──────────────────────────────┬───────────────────────────────────────┘
-                               │ 15s / 20s / 30s Visibility-Aware Poll
-                               ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│ Express Proxy Server (Port 3000)                                     │
-│ • GET /api/market/quotes  → Finnhub Live Quotes + 15s Server Cache   │
-│ • POST /api/gemini/backtest → @google/genai (gemini-4-hydrogen)      │
-│ • /api/github/* → OAuth Popup + Additive Git Tree Publish & Restore  │
-└──────────────────────────────────────────────────────────────────────┘
-```
+Each tab and data concern in the GitHub Pages static build lives in its own focused file so debugging or customizing a single section is fast and clean:
 
-### Key Static Bundle Files
-
-- `index.html` — Semantic HTML5 entry point (zero Apple PWA manifest or service worker clutter)
+- `index.html` — Semantic HTML5 shell loading `styles.css` and the ordered `js/*.js` modules
 - `styles.css` — Responsive dual Light/Dark theme stylesheet with `tabular-nums` monospace alignment
-- `app.js` — Vanilla JS Finnhub quote poller, `localStorage` cache, Treemap, Options Alpha Screener, Option Chain, 3-Strategy Backtest engine, and Gemini chat client
-- `README.md` — Setup, strategy formulas, and GitHub Pages publishing guide
+- `js/market-data.js` — Baseline equities (15 stocks), ETF benchmarks, Big Money 6 trackers, sweeps, dark pool ledger, and shared `window.EquityAscending` state helpers
+- `js/price-feed.js` — **Dedicated Price Collection module**: Finnhub Direct API primary (on GitHub Pages) -> AI Studio Shared App backup proxy -> browser `localStorage` cache + 15s/20s/30s/Off polling
+- `js/markets-tab.js` — Markets tab: MoneyVest Greed Index, Market-Cap Treemap Heatmap, Watchlist Tape & 7D sparklines
+- `js/bigmoney-tab.js` — Big Money tab: Nancy Pelosi + Coatue, Duquesne, Berkshire, Tiger Global, Bridgewater + Dark Pool ledger + Clone to Backtest
+- `js/options-tab.js` — Options & Chain tabs: 15-Stock Alpha Score & IV Rank screener, Unusual Sweeps, Call/Put splits, and Spot-Centered Option Chain Ladder
+- `js/strategy-tab.js` — **Dedicated Strategy & Backtest module**: Portfolio builder, Rebalance Digest, 3-Strategy Comparison Matrix (`Cap-Weight` vs `Equal-Weight` vs `Momentum`), and Gemini Strategy Advisor
+- `js/pulse-tab.js` — Pulse tab & bootloader: Sector Rotation SVG (`1D`/`1W`/`1M`/`1Q`), persistent Flow Alert Rules, theme/navigation wiring
+- `README.md` — Architecture, Finnhub setup, strategies, and GitHub Pages guide
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ Standalone GitHub Pages (index.html + js/*.js)                       │
+│  1. js/price-feed.js → Finnhub Direct API (browser localStorage key) │
+│  2. Automatic Backup → AI Studio Shared App (/api/market/quotes)     │
+│  3. Offline Fallback → Browser Cache → Baseline Snapshot             │
+└──────────────────────────────┬───────────────────────────────────────┘
+                               │ Recalculates & renders modules:
+                               ▼
+  markets-tab.js · bigmoney-tab.js · options-tab.js · strategy-tab.js · pulse-tab.js
+```
 
 ---
 
-## 2. Finnhub, Gemini & GitHub Setup
+## 2. Finnhub Direct, AI Studio Backup & GitHub Setup
 
-All API keys remain strictly server-side in environment variables—never hardcoded in browser JavaScript or published static bundles.
+### Standalone GitHub Pages (Finnhub Direct Primary + AI Studio Backup)
 
-### Required & Optional Environment Variables (`.env.example`)
+1. **Finnhub Direct Primary**: On `*.github.io`, click **Set Finnhub Key** in the sync bar (or open `https://your-site.github.io/#finnhub_key=YOUR_KEY`). Your token is saved strictly in your browser's `localStorage` (never committed to GitHub) and `js/price-feed.js` pulls live quotes directly from `finnhub.io/api/v1/quote`.
+2. **AI Studio Shared App Backup**: If no browser Finnhub token is saved—or if a direct Finnhub request fails or hits a rate limit—`js/price-feed.js` automatically fails over to your AI Studio Shared App `/api/market/quotes` backend (`FINNHUB_API_KEY` held securely server-side).
+3. **Resilient Caching**: Both server (15s TTL) and browser (`localStorage`) retain the latest quotes so 15s / 20s / 30s auto-refresh and manual Refresh never blank out charts.
+
+### AI Studio Server Environment Variables (`.env.example`)
 
 | Variable | Purpose | Details |
 | --- | --- | --- |
-| `FINNHUB_API_KEY` | Live equity quotes & company market-cap profiles | Sole market feed for `GET /api/market/quotes` |
+| `FINNHUB_API_KEY` | Server-side Finnhub backup & AI Studio live quotes | Powers `GET /api/market/quotes` |
 | `GEMINI_API_KEY` | Powers **Gemini Strategy & Strike Advisor** | Required for `POST /api/gemini/backtest` (`gemini-4-hydrogen`) |
 | `GITHUB_CLIENT_ID` & `GITHUB_CLIENT_SECRET` | GitHub OAuth popup login & repository commits | Callback URL: `<APP_URL>/auth/callback` |
 | `APP_URL` | Public origin for OAuth redirect URI resolution | Matches dev or shared runtime URL |
-
-### Live Market Quote Engine & Resilience
-
-1. **Finnhub Live Feed**: Batches stale ticker quotes and company market-cap profiles via Finnhub with a 15-second server TTL cache.
-2. **Server & Browser Cache**: If Finnhub hits a temporary rate limit, the server returns the latest cached snapshot and the browser preserves `localStorage` quotes seamlessly.
-3. **Configurable Polling Cadence**: Supports manual **Refresh** and visibility-aware **15s / 20s / 30s / Off** auto-refresh intervals.
 
 ---
 
 ## 3. Quantitative Strategies & Signal Formulas
 
-### Backtest 3-Strategy Comparison Matrix
-
 - **Cap-Weight (15)**: Allocates proportionally to live market capitalization (`capB / sum(capB)`).
-- **Equal-Weight (15)**: Assigns an equal `6.67%` weight across all 15 tracked Mag7 and Semis names to reduce mega-cap concentration.
-- **Momentum (Top 5)**: Concentrates `30% / 25% / 20% / 15% / 10%` into the top 5 session return leaders, recalculated dynamically on every live quote refresh.
-- **Rebalance Digest**: Computes inverse-volatility risk-parity target weights capped per position, highlights Semis vs. Mag7 allocation drift, and offers 1-click **Apply Target**.
-
-### Options Alpha Score, Chain & Greed Index
-
+- **Equal-Weight (15)**: Assigns an equal `6.67%` weight across all 15 tracked Mag7 and Semis names.
+- **Momentum (Top 5)**: Concentrates `30% / 25% / 20% / 15% / 10%` into the top 5 session return leaders, recalculated dynamically on every quote update.
+- **Rebalance Digest**: Computes inverse-volatility risk-parity target weights capped per position and highlights Semis vs. Mag7 allocation drift.
 - **Options Alpha Score (18–98)**: Combines institutional net flow, Put/Call skew demand, relative volume expansion, live session momentum, and dark-pool share across all 15 equities.
-- **Option Chain Ladder**: Centers strikes dynamically around live spot (`$1` to `$15` increments by price tier), calculates intrinsic/time value midpoints, implied volatility skew, approximate Delta, Open Interest, **Max Pain**, and **Net Gamma** regime.
 - **MoneyVest Greed Index (0–100)**: Blends live market breadth (advancers/15), average session momentum, and `SOXX vs SPY` relative risk appetite.
 
 ---
@@ -75,7 +66,7 @@ All API keys remain strictly server-side in environment variables—never hardco
 ## 4. GitHub Pages Deployment
 
 1. Click **GitHub Publish** in the top bar and authenticate with your GitHub OAuth App.
-2. **New Repository**: Creates a public repository and commits `index.html`, `styles.css`, `app.js`, and `README.md` to `main`, enabling GitHub Pages automatically.
+2. **New Repository**: Creates a public repository and commits all 10 modular files to `main`, enabling GitHub Pages automatically.
 3. **Existing Repository (Safe Additive Mode)**: Publishes into a configurable subfolder (default `/equity-ascending/`) so your root `index.html` and existing files remain untouched.
 4. **Commit History Recovery & In-Place Root Upgrade**: Inspect commit trees, auto-detect snapshots right before any earlier overwrite, restore original repository files, or upgrade root files in place while preserving existing sibling page links.
-5. **Offline Static ZIP**: Download the complete 4-file static bundle anytime via **Download Static ZIP**.
+5. **Offline Static ZIP**: Download the complete modular ZIP bundle anytime via **Download ZIP**.

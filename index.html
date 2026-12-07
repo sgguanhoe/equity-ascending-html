@@ -38,6 +38,7 @@
             <span id="live-sync-status" class="sync-state">Syncing live market quotes…</span>
           </div>
           <div class="sync-controls">
+            <div id="standalone-key-slot" class="standalone-key-slot"></div>
             <label for="refresh-interval" class="sync-label">Auto</label>
             <select id="refresh-interval" class="select sync-select" aria-label="Auto refresh interval">
               <option value="15">15s</option>
@@ -516,6 +517,13 @@
       </nav>
     </div>
 
-    <script src="app.js" defer></script>
+    <!-- Ordered Modular Scripts for Easy Debugging -->
+    <script src="js/market-data.js" defer></script>
+    <script src="js/price-feed.js" defer></script>
+    <script src="js/markets-tab.js" defer></script>
+    <script src="js/bigmoney-tab.js" defer></script>
+    <script src="js/options-tab.js" defer></script>
+    <script src="js/strategy-tab.js" defer></script>
+    <script src="js/pulse-tab.js" defer></script>
   </body>
 </html>
