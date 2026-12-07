@@ -11,20 +11,20 @@ Each tab and data concern in the GitHub Pages static build lives in its own focu
 - `index.html` — Semantic HTML5 shell loading `styles.css` and the ordered `js/*.js` modules
 - `styles.css` — Responsive dual Light/Dark theme stylesheet with `tabular-nums` monospace alignment
 - `js/market-data.js` — Baseline equities (15 stocks), ETF benchmarks, Big Money 6 trackers, sweeps, dark pool ledger, and shared `window.EquityAscending` state helpers
-- `js/price-feed.js` — **Dedicated Price & History Collection module**: Automatic live quote & 3Y weekly candle syncing via the AI Studio backend (`/api/market/quotes` + `/api/market/history`) with browser `localStorage` caching and 15s/20s/30s/Off polling (zero visitor key prompts)
+- `js/price-feed.js` — **Dedicated Price & History Collection module**: On GitHub Pages, pulls live Finnhub quotes directly using your browser-saved key (`Connect Finnhub Key` or `#finnhub_key=` bookmark link), falls back to the AI Studio proxy backup, retries quietly on transient errors, and fetches 3Y weekly candles (`/api/market/history`)
 - `js/markets-tab.js` — Markets tab: MoneyVest Greed Index, Market-Cap Treemap Heatmap, Watchlist Tape & 7D sparklines
 - `js/bigmoney-tab.js` — Big Money tab: Nancy Pelosi + Coatue, Duquesne, Berkshire, Tiger Global, Bridgewater + Dark Pool ledger + Clone to Backtest
 - `js/options-tab.js` — Options & Chain tabs: 15-Stock Alpha Score & IV Rank screener, Unusual Sweeps, Call/Put splits, and Spot-Centered Option Chain Ladder
 - `js/strategy-tab.js` — **Dedicated Strategy & Backtest module**: 3 sub-tabs (**Strategy Matrix** YTD & 3Y comparison on a $100,000 baseline, **Portfolio PnL** real weekly historical chart & weight editor, and **Rebalance & AI** digest + Gemini Advisor)
 - `js/pulse-tab.js` — Pulse tab & bootloader: Sector Rotation SVG (`1D`/`1W`/`1M`/`1Q`), persistent Flow Alert Rules, theme/navigation wiring
-- `README.md` — Architecture, automatic Finnhub setup, strategies, and GitHub Pages guide
+- `README.md` — Architecture, standalone Finnhub setup, strategies, and GitHub Pages guide
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
 │ Standalone GitHub Pages (index.html + js/*.js)                       │
-│  1. js/price-feed.js → AI Studio Backend (/api/market/quotes &       │
-│                        /api/market/history) — Zero Key Prompts       │
-│  2. Offline Fallback → Browser Cache → Calibrated Baseline Snapshot  │
+│  1. Saved/Hash Finnhub Key ─► Direct Finnhub REST (/quote + /profile)│
+│  2. Backup Fallback        ─► AI Studio Proxy (/api/market/quotes)   │
+│  3. Offline / Quiet Retry  ─► Cached Snapshot + Calm Background Sync │
 └──────────────────────────────┬───────────────────────────────────────┘
                                │ Recalculates & renders modules:
                                ▼
@@ -33,13 +33,14 @@ Each tab and data concern in the GitHub Pages static build lives in its own focu
 
 ---
 
-## 2. Automatic Market Feed & AI Studio Backend Setup
+## 2. Live Market Feed Setup (GitHub Pages & AI Studio)
 
-### Zero-Prompt Automatic Sync on GitHub Pages
+### Direct Finnhub Sync on GitHub Pages (Zero Exposed Keys)
 
-1. **Automatic Finnhub Proxy**: Visitors never need to enter an API key. `js/price-feed.js` automatically pulls live Finnhub quotes from your AI Studio Shared App backend (`/api/market/quotes`), where `FINNHUB_API_KEY` is secured server-side.
-2. **Real 3-Year Historical Weekly Candles**: `js/price-feed.js` also fetches aligned 3-year weekly adjusted-close prices (`/api/market/history`) stitched to live Finnhub spot quotes so **YTD**, **1Y**, and **3Y** PnL charts and $100,000 strategy gains reflect actual historical market performance.
-3. **Resilient Caching**: Both server (15s quote / 6h history TTL) and browser (`localStorage`) retain snapshots so 15s / 20s / 30s auto-refresh and manual Refresh never blank out charts.
+1. **Browser-Only Key Storage**: To keep your Finnhub API key out of public GitHub commits, click **Connect Finnhub Key** in the top bar on your GitHub Pages site to save your key locally in your browser. Once saved, live quotes pull directly from Finnhub (`finnhub.io`) with full CORS support.
+2. **One-Click Bookmark Link**: After saving your key, click **Copy Auto-Load Bookmark Link** inside the popover. Opening that private `#finnhub_key=...` URL automatically saves the key in `localStorage` and immediately strips the token from the address bar.
+3. **AI Studio Proxy Backup & Quiet Retries**: If no browser key is set or direct Finnhub hits a limit, `js/price-feed.js` automatically falls back to your AI Studio backend proxy (`/api/market/quotes`). Temporary failures retain cached quotes cleanly (`Cached (<time>) · Reconnecting quietly…`) and retry in the background.
+4. **3-Year Weekly Historical Candles**: `js/price-feed.js` fetches aligned 3-year weekly adjusted-close prices (`/api/market/history`) stitched to live Finnhub spot quotes with a deterministic 3Y weekly baseline when offline.
 
 ### AI Studio Server Environment Variables (`.env.example`)
 

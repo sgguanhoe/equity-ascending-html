@@ -10,6 +10,7 @@
     DEFAULT_API_BASE,
     CACHE_KEY: 'equity_ascending_quote_cache_v1',
     HISTORY_CACHE_KEY: 'equity_ascending_history_cache_v1',
+    FINNHUB_TOKEN_KEY: 'equity_ascending_finnhub_token_v1',
     RULES_STORAGE_KEY: 'equity_ascending_alert_rules_v1',
   };
 

@@ -149,6 +149,75 @@ html[data-view="pc"] .pc-tabs {
   flex-shrink: 0;
 }
 
+/* Standalone GitHub Pages Finnhub Key Popover */
+.standalone-key-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.standalone-key-slot:empty {
+  display: none;
+}
+
+.standalone-key-popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: min(320px, calc(100vw - 1.5rem));
+  z-index: 60;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+  padding: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.standalone-key-popover[hidden] {
+  display: none;
+}
+
+.standalone-key-popover-head {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.standalone-key-popover-sub {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.standalone-key-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.standalone-key-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.standalone-key-share {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.standalone-key-status {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
 /* Main Content */
 .main-content {
   flex: 1;

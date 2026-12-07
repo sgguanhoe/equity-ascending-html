@@ -3,10 +3,116 @@
   'use strict';
 
   const EA = window.EquityAscending;
-  const { EQUITIES, BENCHMARKS, CONFIG, state } = EA;
+  const { EQUITIES, BENCHMARKS, CONFIG, state, escapeHtml } = EA;
 
   const HISTORY_TTL_MS = 6 * 60 * 60 * 1000;
+  const FINNHUB_DIRECT = {
+    BASE_URL: 'https://finnhub.io/api/v1',
+    PROFILE_TTL_MS: 24 * 60 * 60 * 1000,
+    QUIET_RETRY_MS: 12 * 1000,
+  };
+  const BENCHMARK_SET = new Set(Object.keys(BENCHMARKS));
+  const PROFILE_CACHE = {};
+  let finnhubCooldownUntil = 0;
+  let finnhubKeyRejected = false;
+  let keyPopoverOpen = false;
   let refreshTimerId = null;
+  let quietRetryTimerId = null;
+
+  function isValidTokenFormat(token) {
+    return typeof token === 'string' && /^[A-Za-z0-9_-]{8,80}$/.test(token.trim());
+  }
+
+  function getSavedFinnhubToken() {
+    const raw = EA.readStorage(CONFIG.FINNHUB_TOKEN_KEY);
+    return isValidTokenFormat(raw) ? raw.trim() : '';
+  }
+
+  function setSavedFinnhubToken(token) {
+    const clean = typeof token === 'string' ? token.trim() : '';
+    finnhubKeyRejected = false;
+    finnhubCooldownUntil = 0;
+    if (isValidTokenFormat(clean)) {
+      EA.writeStorage(CONFIG.FINNHUB_TOKEN_KEY, clean);
+      return clean;
+    }
+    EA.removeStorage(CONFIG.FINNHUB_TOKEN_KEY);
+    return '';
+  }
+
+  function captureHashFinnhubToken() {
+    try {
+      const rawHash = window.location.hash || '';
+      if (!rawHash || rawHash.indexOf('finnhub_key=') === -1) return '';
+      const params = new URLSearchParams(rawHash.replace(/^#/, ''));
+      const candidate = (params.get('finnhub_key') || '').trim();
+      if (isValidTokenFormat(candidate)) {
+        setSavedFinnhubToken(candidate);
+        params.delete('finnhub_key');
+        const nextHash = params.toString();
+        const nextUrl = window.location.pathname + window.location.search + (nextHash ? '#' + nextHash : '');
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(null, '', nextUrl);
+        }
+        return candidate;
+      }
+    } catch {
+      // Ignore malformed URL hash
+    }
+    return '';
+  }
+
+  function clearQuietRetry() {
+    if (quietRetryTimerId) {
+      window.clearTimeout(quietRetryTimerId);
+      quietRetryTimerId = null;
+    }
+  }
+
+  function scheduleQuietRetry() {
+    clearQuietRetry();
+    quietRetryTimerId = window.setTimeout(() => {
+      quietRetryTimerId = null;
+      if (document.visibilityState === 'visible' && !state.isRefreshing) {
+        void fetchLiveQuotes(false);
+      }
+    }, FINNHUB_DIRECT.QUIET_RETRY_MS);
+  }
+
+  function renderStandaloneKeyControl() {
+    const slot = document.getElementById('standalone-key-slot');
+    if (!slot) return;
+    if (!EA.isStandaloneStaticHost()) {
+      slot.innerHTML = '';
+      return;
+    }
+
+    const token = getSavedFinnhubToken();
+    const hasToken = Boolean(token);
+    const btnLabel = hasToken ? (finnhubKeyRejected ? 'Update Finnhub Key' : 'Finnhub Key ✓') : 'Connect Finnhub Key';
+    const maskValue = hasToken ? token : '';
+
+    slot.innerHTML =
+      '<button id="standalone-key-toggle" class="btn btn-secondary btn-sm" type="button">' + escapeHtml(btnLabel) + '</button>' +
+      '<div id="standalone-key-popover" class="standalone-key-popover"' + (keyPopoverOpen ? '' : ' hidden') + '>' +
+        '<div class="standalone-key-popover-head">Live Finnhub Key (Browser Only)</div>' +
+        '<p class="standalone-key-popover-sub">Stored only in this browser so live quotes pull directly from Finnhub on GitHub Pages without exposing your key in code.</p>' +
+        '<form id="standalone-key-form" class="standalone-key-form">' +
+          '<input id="standalone-key-input" class="input mono" type="password" autocomplete="off" placeholder="Paste Finnhub API key..." value="' + escapeHtml(maskValue) + '" aria-label="Finnhub API key" />' +
+          '<div class="standalone-key-actions">' +
+            '<button class="btn btn-primary btn-sm" type="submit">Save &amp; Sync</button>' +
+            (hasToken ? '<button id="standalone-key-clear" class="btn btn-secondary btn-sm" type="button">Clear</button>' : '') +
+            '<button id="standalone-key-close" class="btn btn-secondary btn-sm" type="button">Close</button>' +
+          '</div>' +
+        '</form>' +
+        '<div class="standalone-key-share">' +
+          (hasToken ? '<button id="standalone-key-copy-link" class="btn btn-secondary btn-sm" type="button">Copy Auto-Load Bookmark Link</button>' : '') +
+          '<span id="standalone-key-share-msg" class="standalone-key-status">' +
+            (hasToken ? 'Bookmark this private link so you never re-enter your key.' : 'Or open with #finnhub_key=YOUR_KEY in the URL once.') +
+          '</span>' +
+        '</div>' +
+      '</div>';
+  }
 
   function updateSyncStatusUi() {
     const el = document.getElementById('live-sync-status');
@@ -21,6 +127,7 @@
       el.className = 'sync-state ' + (state.feedStatus === 'live' ? 'live' : state.feedStatus === 'cached' ? 'cached' : '');
       el.textContent = state.syncNotice;
     }
+    renderStandaloneKeyControl();
   }
 
   function buildIntradaySpark(ticker, q) {
@@ -87,6 +194,7 @@
   }
 
   function hydrateCachedQuotes() {
+    captureHashFinnhubToken();
     const raw = EA.readStorage(CONFIG.CACHE_KEY);
     if (!raw) return;
     try {
@@ -99,7 +207,7 @@
       }
       if (parsed.quotes && applyQuoteSnapshot(parsed.quotes, parsed.profiles || {}, parsed.lastSyncedAt || 0)) {
         state.feedStatus = 'cached';
-        state.syncNotice = 'Cached quotes (' + EA.formatClock(state.lastSyncedAt) + ') · Fetching live quotes…';
+        state.syncNotice = 'Cached (' + EA.formatClock(state.lastSyncedAt) + ') · Syncing live quotes…';
       }
     } catch {
       // Ignore malformed cache
@@ -134,6 +242,107 @@
     );
   }
 
+  async function fetchFinnhubDirect(token, allSymbols) {
+    const now = Date.now();
+    if (now < finnhubCooldownUntil) {
+      throw new Error('Finnhub cooldown active.');
+    }
+
+    const quotes = {};
+    const profiles = {};
+    let rateLimited = false;
+
+    const fetchQuote = async (sym) => {
+      if (Date.now() < finnhubCooldownUntil) return;
+      const url = FINNHUB_DIRECT.BASE_URL + '/quote?symbol=' + encodeURIComponent(sym) + '&token=' + encodeURIComponent(token);
+      const r = await fetch(url, { cache: 'no-store' });
+      if (r.status === 401 || r.status === 403) {
+        finnhubKeyRejected = true;
+        throw new Error('Finnhub key rejected.');
+      }
+      if (r.status === 429) {
+        rateLimited = true;
+        finnhubCooldownUntil = Date.now() + 20 * 1000;
+        return;
+      }
+      if (!r.ok) return;
+      const q = await r.json();
+      if (q && typeof q.c === 'number' && q.c > 0) {
+        const pc = typeof q.pc === 'number' && q.pc > 0 ? q.pc : q.c;
+        const d = typeof q.d === 'number' && Number.isFinite(q.d) ? q.d : q.c - pc;
+        const dp = typeof q.dp === 'number' && Number.isFinite(q.dp) ? q.dp : pc > 0 ? ((q.c - pc) / pc) * 100 : 0;
+        quotes[sym] = {
+          c: q.c,
+          d,
+          dp,
+          h: typeof q.h === 'number' && q.h > 0 ? q.h : q.c,
+          l: typeof q.l === 'number' && q.l > 0 ? q.l : q.c,
+          o: typeof q.o === 'number' && q.o > 0 ? q.o : pc,
+          pc,
+          t: typeof q.t === 'number' ? q.t : Math.floor(Date.now() / 1000),
+        };
+      }
+    };
+
+    for (let i = 0; i < allSymbols.length; i += 6) {
+      if (Date.now() < finnhubCooldownUntil) break;
+      await Promise.all(allSymbols.slice(i, i + 6).map(fetchQuote));
+      if (i + 6 < allSymbols.length) {
+        await new Promise((resolve) => window.setTimeout(resolve, 120));
+      }
+    }
+
+    const staleProfiles = allSymbols.filter((sym) => {
+      if (BENCHMARK_SET.has(sym)) return false;
+      const p = PROFILE_CACHE[sym];
+      return !p || Date.now() - p.fetchedAt >= FINNHUB_DIRECT.PROFILE_TTL_MS;
+    });
+
+    if (staleProfiles.length > 0 && !rateLimited && Date.now() >= finnhubCooldownUntil) {
+      const fetchProfile = async (sym) => {
+        if (Date.now() < finnhubCooldownUntil) return;
+        const url = FINNHUB_DIRECT.BASE_URL + '/stock/profile2?symbol=' + encodeURIComponent(sym) + '&token=' + encodeURIComponent(token);
+        const r = await fetch(url, { cache: 'no-store' });
+        if (!r.ok) return;
+        const p = await r.json();
+        const hasCap = typeof p.marketCapitalization === 'number' && p.marketCapitalization > 0;
+        PROFILE_CACHE[sym] = {
+          marketCapB: hasCap ? Number((p.marketCapitalization / 1000).toFixed(2)) : null,
+          name: typeof p.name === 'string' && p.name.trim() ? p.name.trim() : null,
+          fetchedAt: Date.now(),
+        };
+      };
+      for (let i = 0; i < staleProfiles.length; i += 6) {
+        if (Date.now() < finnhubCooldownUntil) break;
+        await Promise.all(staleProfiles.slice(i, i + 6).map(fetchProfile));
+        if (i + 6 < staleProfiles.length) {
+          await new Promise((resolve) => window.setTimeout(resolve, 120));
+        }
+      }
+    }
+
+    for (const sym of allSymbols) {
+      if (PROFILE_CACHE[sym]) {
+        profiles[sym] = {
+          marketCapB: PROFILE_CACHE[sym].marketCapB,
+          name: PROFILE_CACHE[sym].name,
+        };
+      }
+    }
+
+    if (Object.keys(quotes).length === 0) {
+      throw new Error(rateLimited ? 'Finnhub rate limit reached.' : 'No live quotes returned from Finnhub.');
+    }
+
+    return {
+      quotes,
+      profiles,
+      fetchedAt: Date.now(),
+      stale: false,
+      warning: rateLimited ? 'Rate limit reached · partial live batch' : null,
+    };
+  }
+
   async function fetchMarketHistory() {
     if (hydrateCachedHistory()) {
       if (typeof EA.renderBacktest === 'function') EA.renderBacktest();
@@ -149,44 +358,71 @@
         if (typeof EA.renderBacktest === 'function') EA.renderBacktest();
       }
     } catch {
-      // Fallback deterministic 3Y weekly baseline handles offline mode cleanly
+      // Deterministic 3Y weekly baseline handles offline / CORS-restricted hosts quietly
     }
   }
 
   async function fetchLiveQuotes(isManual) {
     if (state.isRefreshing) return;
     state.isRefreshing = true;
+    clearQuietRetry();
     updateSyncStatusUi();
 
+    captureHashFinnhubToken();
     const allSymbols = EQUITIES.map((e) => e.ticker).concat(Object.keys(BENCHMARKS));
+    const standalone = EA.isStandaloneStaticHost();
+    const savedToken = getSavedFinnhubToken();
+
+    let payload = null;
+    let sourceTag = 'Finnhub Live';
 
     try {
-      const res = await EA.apiRequest('/api/market/quotes?symbols=' + encodeURIComponent(allSymbols.join(',')));
-      const data = res.data;
-      if (!res.ok || !data || !data.quotes) {
-        const errMsg = (data && data.error) ? data.error : 'Finnhub quote proxy unavailable.';
-        throw new Error(errMsg);
+      if (standalone && savedToken && !finnhubKeyRejected) {
+        try {
+          payload = await fetchFinnhubDirect(savedToken, allSymbols);
+          sourceTag = 'Finnhub Direct';
+        } catch {
+          payload = null;
+        }
       }
 
-      const ok = applyQuoteSnapshot(data.quotes, data.profiles || {}, data.fetchedAt || Date.now());
+      if (!payload) {
+        const res = await EA.apiRequest('/api/market/quotes?symbols=' + encodeURIComponent(allSymbols.join(',')));
+        const data = res.data;
+        if (!res.ok || !data || !data.quotes) {
+          throw new Error('Backup proxy unreachable.');
+        }
+        payload = data;
+        sourceTag = standalone ? 'AI Studio Backup' : 'Finnhub Live';
+      }
+
+      const ok = applyQuoteSnapshot(payload.quotes, payload.profiles || {}, payload.fetchedAt || Date.now());
       if (ok) {
-        persistQuoteCache(data.quotes, data.profiles || {}, state.lastSyncedAt);
+        persistQuoteCache(payload.quotes, payload.profiles || {}, state.lastSyncedAt);
         const cadenceLabel = state.refreshIntervalSec > 0 ? 'Auto ' + state.refreshIntervalSec + 's' : 'Auto Off';
         const clockStr = EA.formatClock(state.lastSyncedAt);
-        state.feedStatus = data.stale ? 'cached' : 'live';
-        state.feedSourceLabel = 'Finnhub Live';
-        state.syncNotice = data.warning
-          ? 'Finnhub Cached (' + clockStr + ') · ' + data.warning
-          : 'Finnhub Live · Updated ' + clockStr + ' · ' + cadenceLabel;
+        state.feedStatus = payload.stale ? 'cached' : 'live';
+        state.feedSourceLabel = sourceTag;
+        state.syncNotice = payload.warning
+          ? 'Cached (' + clockStr + ') · ' + payload.warning
+          : sourceTag + ' · Updated ' + clockStr + ' · ' + cadenceLabel;
 
         EA.renderAllLiveViews();
       }
-    } catch (err) {
-      const rawMsg = err instanceof Error ? err.message : 'Network error';
+    } catch {
       state.feedStatus = 'cached';
-      state.syncNotice = state.lastSyncedAt
-        ? 'Cached (' + EA.formatClock(state.lastSyncedAt) + ') · ' + rawMsg
-        : 'Baseline quotes · ' + rawMsg;
+      if (state.lastSyncedAt) {
+        state.syncNotice =
+          standalone && !savedToken
+            ? 'Cached (' + EA.formatClock(state.lastSyncedAt) + ') · Reconnecting quietly (connect Finnhub Key)'
+            : 'Cached (' + EA.formatClock(state.lastSyncedAt) + ') · Reconnecting quietly…';
+      } else {
+        state.syncNotice =
+          standalone && !savedToken
+            ? 'Baseline quotes · Connect Finnhub Key for live sync'
+            : 'Baseline quotes · Reconnecting quietly…';
+      }
+      scheduleQuietRetry();
     } finally {
       state.isRefreshing = false;
       updateSyncStatusUi();
@@ -206,6 +442,72 @@
         }
       }, state.refreshIntervalSec * 1000);
     }
+  }
+
+  function wireStandaloneKeyControl() {
+    const slot = document.getElementById('standalone-key-slot');
+    if (!slot) return;
+    renderStandaloneKeyControl();
+
+    slot.addEventListener('click', (e) => {
+      const toggle = e.target.closest('#standalone-key-toggle');
+      if (toggle) {
+        keyPopoverOpen = !keyPopoverOpen;
+        renderStandaloneKeyControl();
+        return;
+      }
+      if (e.target.closest('#standalone-key-close')) {
+        keyPopoverOpen = false;
+        renderStandaloneKeyControl();
+        return;
+      }
+      if (e.target.closest('#standalone-key-clear')) {
+        setSavedFinnhubToken('');
+        keyPopoverOpen = false;
+        renderStandaloneKeyControl();
+        void fetchLiveQuotes(true);
+        return;
+      }
+      if (e.target.closest('#standalone-key-copy-link')) {
+        const token = getSavedFinnhubToken();
+        if (!token) return;
+        const shareUrl = window.location.origin + window.location.pathname + '#finnhub_key=' + encodeURIComponent(token);
+        const msgEl = document.getElementById('standalone-key-share-msg');
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(shareUrl).then(() => {
+            if (msgEl) msgEl.textContent = 'Copied! Bookmark that URL for instant zero-prompt sync.';
+          }).catch(() => {
+            if (msgEl) msgEl.textContent = 'Copy blocked — copy URL after adding #finnhub_key=.';
+          });
+        } else if (msgEl) {
+          msgEl.textContent = 'Bookmark URL ready in address bar.';
+        }
+      }
+    });
+
+    slot.addEventListener('submit', (e) => {
+      if (e.target && e.target.id === 'standalone-key-form') {
+        e.preventDefault();
+        const input = document.getElementById('standalone-key-input');
+        const nextToken = input ? input.value.trim() : '';
+        if (!isValidTokenFormat(nextToken)) {
+          const msgEl = document.getElementById('standalone-key-share-msg');
+          if (msgEl) msgEl.textContent = 'Enter a valid Finnhub API key (8+ alphanumeric characters).';
+          return;
+        }
+        setSavedFinnhubToken(nextToken);
+        keyPopoverOpen = false;
+        renderStandaloneKeyControl();
+        void fetchLiveQuotes(true);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (keyPopoverOpen && !slot.contains(e.target)) {
+        keyPopoverOpen = false;
+        renderStandaloneKeyControl();
+      }
+    });
   }
 
   function wirePriceFeedEvents() {
@@ -256,5 +558,6 @@
   EA.fetchMarketHistory = fetchMarketHistory;
   EA.fetchLiveQuotes = fetchLiveQuotes;
   EA.scheduleAutoRefresh = scheduleAutoRefresh;
+  EA.wireStandaloneKeyControl = wireStandaloneKeyControl;
   EA.wirePriceFeedEvents = wirePriceFeedEvents;
 })();

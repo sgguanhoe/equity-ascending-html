@@ -147,6 +147,7 @@
 
   function boot() {
     if (typeof EA.hydrateCachedQuotes === 'function') EA.hydrateCachedQuotes();
+    if (typeof EA.wireStandaloneKeyControl === 'function') EA.wireStandaloneKeyControl();
     if (typeof EA.wirePriceFeedEvents === 'function') EA.wirePriceFeedEvents();
     if (typeof EA.wireMarketsEvents === 'function') EA.wireMarketsEvents();
     if (typeof EA.wireBigMoneyEvents === 'function') EA.wireBigMoneyEvents();
