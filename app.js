@@ -7,27 +7,27 @@
   const CACHE_KEY = 'equity_ascending_quote_cache_v1';
 
   const EQUITIES = [
-    { ticker: 'AAPL', company: 'Apple Inc', group: 'mag7', baseCapB: 3680, capB: 3680, basePrice: 242.15, price: 242.15, prevClose: 240.61, open: 241.00, high: 243.10, low: 240.20, changePct: 0.64, relVol: 0.94, netFlowM: 285.4, vwap: 241.40, darkPoolPct: 41.0, putCall: 0.67, catalyst: 'Services Margin Mix', annRet: 0.24, vol: 0.21, spark: [240.61, 241.00, 240.20, 243.10, 242.15] },
-    { ticker: 'NVDA', company: 'NVIDIA Corp', group: 'semis', baseCapB: 3590, capB: 3590, basePrice: 146.82, price: 146.82, prevClose: 142.30, open: 143.50, high: 147.40, low: 143.10, changePct: 3.18, relVol: 1.64, netFlowM: 642.5, vwap: 145.10, darkPoolPct: 47.2, putCall: 0.44, catalyst: 'Blackwell Rack Ramp', annRet: 0.68, vol: 0.44, spark: [142.30, 143.50, 143.10, 147.40, 146.82] },
-    { ticker: 'MSFT', company: 'Microsoft Corp', group: 'mag7', baseCapB: 3260, capB: 3260, basePrice: 438.90, price: 438.90, prevClose: 434.04, open: 435.10, high: 439.80, low: 434.20, changePct: 1.12, relVol: 1.15, netFlowM: 412.0, vwap: 436.75, darkPoolPct: 42.1, putCall: 0.58, catalyst: 'Azure CapEx Guide', annRet: 0.28, vol: 0.22, spark: [434.04, 435.10, 434.20, 439.80, 438.90] },
-    { ticker: 'GOOGL', company: 'Alphabet Inc', group: 'mag7', baseCapB: 2340, capB: 2340, basePrice: 191.40, price: 191.40, prevClose: 192.21, open: 192.40, high: 193.10, low: 190.80, changePct: -0.42, relVol: 0.89, netFlowM: -68.4, vwap: 192.05, darkPoolPct: 39.2, putCall: 0.88, catalyst: 'Search Regulatory Watch', annRet: 0.22, vol: 0.25, spark: [192.21, 192.40, 190.80, 193.10, 191.40] },
-    { ticker: 'AMZN', company: 'Amazon.com Inc', group: 'mag7', baseCapB: 2320, capB: 2320, basePrice: 221.74, price: 221.74, prevClose: 218.72, open: 219.10, high: 222.40, low: 218.80, changePct: 1.38, relVol: 1.21, netFlowM: 310.6, vwap: 220.15, darkPoolPct: 40.6, putCall: 0.54, catalyst: 'AWS Trainium2 Adoption', annRet: 0.31, vol: 0.27, spark: [218.72, 219.10, 218.80, 222.40, 221.74] },
-    { ticker: 'META', company: 'Meta Platforms', group: 'mag7', baseCapB: 1550, capB: 1550, basePrice: 614.30, price: 614.30, prevClose: 602.55, open: 605.00, high: 616.50, low: 604.20, changePct: 1.95, relVol: 1.32, netFlowM: 374.8, vwap: 610.20, darkPoolPct: 43.9, putCall: 0.49, catalyst: 'Ad Yield & Llama Spend', annRet: 0.42, vol: 0.33, spark: [602.55, 605.00, 604.20, 616.50, 614.30] },
-    { ticker: 'TSLA', company: 'Tesla Inc', group: 'mag7', baseCapB: 1180, capB: 1180, basePrice: 368.55, price: 368.55, prevClose: 374.01, open: 373.50, high: 375.20, low: 366.80, changePct: -1.46, relVol: 1.39, netFlowM: -144.2, vwap: 371.80, darkPoolPct: 46.5, putCall: 0.96, catalyst: 'Delivery Margin Print', annRet: 0.19, vol: 0.52, spark: [374.01, 373.50, 366.80, 375.20, 368.55] },
-    { ticker: 'TSM', company: 'TSMC ADR', group: 'semis', baseCapB: 1060, capB: 1060, basePrice: 204.60, price: 204.60, prevClose: 200.43, open: 201.40, high: 205.20, low: 201.00, changePct: 2.08, relVol: 1.37, netFlowM: 224.7, vwap: 202.90, darkPoolPct: 44.3, putCall: 0.47, catalyst: 'CoWoS Capacity Expansion', annRet: 0.39, vol: 0.29, spark: [200.43, 201.40, 201.00, 205.20, 204.60] },
-    { ticker: 'AVGO', company: 'Broadcom Inc', group: 'semis', baseCapB: 1020, capB: 1020, basePrice: 218.45, price: 218.45, prevClose: 213.25, open: 214.10, high: 219.30, low: 213.90, changePct: 2.44, relVol: 1.48, netFlowM: 318.2, vwap: 216.30, darkPoolPct: 45.8, putCall: 0.51, catalyst: 'Custom AI ASIC Orders', annRet: 0.49, vol: 0.34, spark: [213.25, 214.10, 213.90, 219.30, 218.45] },
-    { ticker: 'ASML', company: 'ASML Holding', group: 'semis', baseCapB: 292, capB: 292, basePrice: 734.10, price: 734.10, prevClose: 727.70, open: 729.00, high: 736.80, low: 727.10, changePct: 0.88, relVol: 1.04, netFlowM: 89.3, vwap: 731.50, darkPoolPct: 38.7, putCall: 0.69, catalyst: 'High-NA EUV Bookings', annRet: 0.21, vol: 0.30, spark: [727.70, 729.00, 727.10, 736.80, 734.10] },
-    { ticker: 'AMD', company: 'AMD Inc', group: 'semis', baseCapB: 229, capB: 229, basePrice: 141.28, price: 141.28, prevClose: 139.16, open: 139.80, high: 142.10, low: 139.00, changePct: 1.52, relVol: 1.28, netFlowM: 112.9, vwap: 140.40, darkPoolPct: 43.1, putCall: 0.62, catalyst: 'MI325X Cloud Ramp', annRet: 0.26, vol: 0.41, spark: [139.16, 139.80, 139.00, 142.10, 141.28] },
-    { ticker: 'QCOM', company: 'Qualcomm Inc', group: 'semis', baseCapB: 188, capB: 188, basePrice: 168.90, price: 168.90, prevClose: 168.21, open: 168.50, high: 169.40, low: 167.80, changePct: 0.41, relVol: 0.86, netFlowM: 28.5, vwap: 168.30, darkPoolPct: 37.4, putCall: 0.74, catalyst: 'Edge AI Handset Cycle', annRet: 0.16, vol: 0.28, spark: [168.21, 168.50, 167.80, 169.40, 168.90] },
-    { ticker: 'ARM', company: 'Arm Holdings', group: 'semis', baseCapB: 161, capB: 161, basePrice: 152.34, price: 152.34, prevClose: 153.17, open: 153.40, high: 154.00, low: 151.60, changePct: -0.54, relVol: 1.11, netFlowM: -19.8, vwap: 153.15, darkPoolPct: 40.9, putCall: 0.83, catalyst: 'v9 Royalty Mix', annRet: 0.32, vol: 0.46, spark: [153.17, 153.40, 151.60, 154.00, 152.34] },
-    { ticker: 'MU', company: 'Micron Tech', group: 'semis', baseCapB: 122, capB: 122, basePrice: 109.42, price: 109.42, prevClose: 110.69, open: 110.40, high: 111.10, low: 108.90, changePct: -1.15, relVol: 1.18, netFlowM: -41.6, vwap: 110.20, darkPoolPct: 41.8, putCall: 0.91, catalyst: 'HBM3E Supply Check', annRet: 0.18, vol: 0.39, spark: [110.69, 110.40, 108.90, 111.10, 109.42] },
-    { ticker: 'MRVL', company: 'Marvell Tech', group: 'semis', baseCapB: 99, capB: 99, basePrice: 114.65, price: 114.65, prevClose: 111.41, open: 112.00, high: 115.20, low: 111.80, changePct: 2.91, relVol: 1.58, netFlowM: 138.4, vwap: 113.10, darkPoolPct: 46.1, putCall: 0.42, catalyst: '800G Optical DSP Demand', annRet: 0.44, vol: 0.42, spark: [111.41, 112.00, 111.80, 115.20, 114.65] }
+    { ticker: 'AAPL', company: 'Apple Inc', group: 'mag7', baseCapB: 5190, capB: 5190, basePrice: 345.87, price: 345.87, prevClose: 346.85, open: 349.76, high: 350.92, low: 344.27, changePct: -0.28, relVol: 1.02, netFlowM: 215.4, vwap: 347.02, darkPoolPct: 41.0, putCall: 0.67, ivRank: 32, catalyst: 'Services Margin Mix', annRet: 0.24, vol: 0.21, spark: [346.85, 349.76, 344.27, 350.92, 345.87] },
+    { ticker: 'NVDA', company: 'NVIDIA Corp', group: 'semis', baseCapB: 3390, capB: 3390, basePrice: 138.81, price: 138.81, prevClose: 150.57, open: 140.05, high: 141.18, low: 136.51, changePct: -7.81, relVol: 1.72, netFlowM: 485.0, vwap: 138.83, darkPoolPct: 47.4, putCall: 0.48, ivRank: 64, catalyst: 'Blackwell Rack Ramp', annRet: 0.68, vol: 0.44, spark: [150.57, 140.05, 136.51, 141.18, 138.81] },
+    { ticker: 'MSFT', company: 'Microsoft Corp', group: 'mag7', baseCapB: 3340, capB: 3340, basePrice: 450.00, price: 450.00, prevClose: 467.11, open: 457.95, high: 459.16, low: 446.20, changePct: -3.66, relVol: 1.24, netFlowM: 312.0, vwap: 451.79, darkPoolPct: 42.1, putCall: 0.58, ivRank: 38, catalyst: 'Azure CapEx Guide', annRet: 0.28, vol: 0.22, spark: [467.11, 457.95, 446.20, 459.16, 450.00] },
+    { ticker: 'GOOGL', company: 'Alphabet Inc', group: 'mag7', baseCapB: 3480, capB: 3480, basePrice: 285.39, price: 285.39, prevClose: 291.71, open: 289.53, high: 294.42, low: 283.34, changePct: -2.17, relVol: 1.09, netFlowM: 94.2, vwap: 287.72, darkPoolPct: 39.8, putCall: 0.72, ivRank: 41, catalyst: 'Gemini Cloud Growth', annRet: 0.26, vol: 0.25, spark: [291.71, 289.53, 283.34, 294.42, 285.39] },
+    { ticker: 'AMZN', company: 'Amazon.com Inc', group: 'mag7', baseCapB: 2690, capB: 2690, basePrice: 254.52, price: 254.52, prevClose: 258.78, open: 255.93, high: 259.42, low: 252.33, changePct: -1.65, relVol: 1.18, netFlowM: 268.6, vwap: 255.42, darkPoolPct: 40.6, putCall: 0.54, ivRank: 36, catalyst: 'AWS Trainium2 Adoption', annRet: 0.31, vol: 0.27, spark: [258.78, 255.93, 252.33, 259.42, 254.52] },
+    { ticker: 'META', company: 'Meta Platforms', group: 'mag7', baseCapB: 1580, capB: 1580, basePrice: 625.70, price: 625.70, prevClose: 627.51, open: 631.17, high: 651.29, low: 622.45, changePct: -0.29, relVol: 1.34, netFlowM: 374.8, vwap: 633.15, darkPoolPct: 43.9, putCall: 0.49, ivRank: 46, catalyst: 'Ad Yield & Llama Spend', annRet: 0.42, vol: 0.33, spark: [627.51, 631.17, 622.45, 651.29, 625.70] },
+    { ticker: 'TSLA', company: 'Tesla Inc', group: 'mag7', baseCapB: 1315, capB: 1315, basePrice: 410.65, price: 410.65, prevClose: 424.76, open: 420.31, high: 424.57, low: 408.36, changePct: -3.32, relVol: 1.41, netFlowM: -144.2, vwap: 414.53, darkPoolPct: 46.5, putCall: 0.96, ivRank: 69, catalyst: 'Delivery Margin Print', annRet: 0.19, vol: 0.52, spark: [424.76, 420.31, 408.36, 424.57, 410.65] },
+    { ticker: 'TSM', company: 'TSMC ADR', group: 'semis', baseCapB: 1855, capB: 1855, basePrice: 358.41, price: 358.41, prevClose: 376.05, open: 360.42, high: 363.93, low: 356.34, changePct: -4.69, relVol: 1.44, netFlowM: 224.7, vwap: 359.56, darkPoolPct: 44.3, putCall: 0.47, ivRank: 55, catalyst: 'CoWoS Capacity Expansion', annRet: 0.39, vol: 0.29, spark: [376.05, 360.42, 356.34, 363.93, 358.41] },
+    { ticker: 'AVGO', company: 'Broadcom Inc', group: 'semis', baseCapB: 1485, capB: 1485, basePrice: 317.18, price: 317.18, prevClose: 344.08, open: 328.03, high: 328.92, low: 312.81, changePct: -7.82, relVol: 1.56, netFlowM: 318.2, vwap: 319.64, darkPoolPct: 45.8, putCall: 0.51, ivRank: 61, catalyst: 'Custom AI ASIC Orders', annRet: 0.49, vol: 0.34, spark: [344.08, 328.03, 312.81, 328.92, 317.18] },
+    { ticker: 'ASML', company: 'ASML Holding', group: 'semis', baseCapB: 525, capB: 525, basePrice: 1323.35, price: 1323.35, prevClose: 1368.22, open: 1348.06, high: 1348.82, low: 1318.23, changePct: -3.28, relVol: 1.12, netFlowM: 89.3, vwap: 1330.13, darkPoolPct: 38.7, putCall: 0.69, ivRank: 44, catalyst: 'High-NA EUV Bookings', annRet: 0.24, vol: 0.30, spark: [1368.22, 1348.06, 1318.23, 1348.82, 1323.35] },
+    { ticker: 'AMD', company: 'AMD Inc', group: 'semis', baseCapB: 732, capB: 732, basePrice: 451.14, price: 451.14, prevClose: 490.49, open: 465.19, high: 465.25, low: 441.35, changePct: -8.02, relVol: 1.49, netFlowM: 112.9, vwap: 452.58, darkPoolPct: 43.1, putCall: 0.62, ivRank: 67, catalyst: 'MI350 Cloud Ramp', annRet: 0.34, vol: 0.41, spark: [490.49, 465.19, 441.35, 465.25, 451.14] },
+    { ticker: 'QCOM', company: 'Qualcomm Inc', group: 'semis', baseCapB: 180, capB: 180, basePrice: 161.97, price: 161.97, prevClose: 169.03, open: 162.96, high: 167.73, low: 161.84, changePct: -4.18, relVol: 0.94, netFlowM: 28.5, vwap: 163.85, darkPoolPct: 37.4, putCall: 0.74, ivRank: 42, catalyst: 'Edge AI Handset Cycle', annRet: 0.16, vol: 0.28, spark: [169.03, 162.96, 161.84, 167.73, 161.97] },
+    { ticker: 'ARM', company: 'Arm Holdings', group: 'semis', baseCapB: 170, capB: 170, basePrice: 161.39, price: 161.39, prevClose: 179.63, open: 164.77, high: 165.36, low: 159.62, changePct: -10.15, relVol: 1.38, netFlowM: -19.8, vwap: 162.12, darkPoolPct: 40.9, putCall: 0.83, ivRank: 72, catalyst: 'v9 Royalty Mix', annRet: 0.32, vol: 0.46, spark: [179.63, 164.77, 159.62, 165.36, 161.39] },
+    { ticker: 'MU', company: 'Micron Tech', group: 'semis', baseCapB: 810, capB: 810, basePrice: 727.08, price: 727.08, prevClose: 761.10, open: 719.50, high: 743.43, low: 705.63, changePct: -4.47, relVol: 1.35, netFlowM: 164.6, vwap: 725.38, darkPoolPct: 42.8, putCall: 0.56, ivRank: 63, catalyst: 'HBM4 Supply Ramp', annRet: 0.46, vol: 0.39, spark: [761.10, 719.50, 705.63, 743.43, 727.08] },
+    { ticker: 'MRVL', company: 'Marvell Tech', group: 'semis', baseCapB: 131, capB: 131, basePrice: 151.91, price: 151.91, prevClose: 161.45, open: 152.26, high: 155.09, low: 147.83, changePct: -5.91, relVol: 1.62, netFlowM: 138.4, vwap: 151.61, darkPoolPct: 46.1, putCall: 0.42, ivRank: 66, catalyst: '800G Optical DSP Demand', annRet: 0.44, vol: 0.42, spark: [161.45, 152.26, 147.83, 155.09, 151.91] }
   ];
 
   const BENCHMARKS = {
-    SPY: { price: 604.20, changePct: 0.48, annRet: 0.14 },
-    QQQ: { price: 522.80, changePct: 0.94, annRet: 0.21 },
-    SOXX: { price: 229.40, changePct: 1.62, annRet: 0.31 }
+    SPY: { price: 728.08, changePct: -1.50, annRet: 0.14 },
+    QQQ: { price: 654.41, changePct: -1.74, annRet: 0.21 },
+    SOXX: { price: 137.60, changePct: -6.58, annRet: 0.31 }
   };
 
   const GREED_DATA = {
@@ -63,24 +63,103 @@
     }
   };
 
+  const BIG_MONEY_FUNDS = {
+    pelosi: {
+      id: 'pelosi',
+      name: 'Nancy Pelosi',
+      subtitle: 'Congressional STOCK Act Tracker · Tech & Deep-ITM Call LEAPS',
+      filing: 'Recent PTR Disclosures',
+      holdings: [
+        { ticker: 'NVDA', weight: 32, action: 'Core', note: 'Exercised & held long-dated AI compute exposure' },
+        { ticker: 'AVGO', weight: 22, action: 'Added', note: 'Deep-ITM call LEAPS & custom silicon stake' },
+        { ticker: 'MSFT', weight: 18, action: 'Core', note: 'Enterprise AI software & Azure core block' },
+        { ticker: 'AAPL', weight: 15, action: 'Trimmed', note: 'Partial trim ahead of device refresh cycle' },
+        { ticker: 'GOOGL', weight: 13, action: 'New', note: 'Added 2026 call contracts + common shares' }
+      ]
+    },
+    coatue: {
+      id: 'coatue',
+      name: 'Coatue Management',
+      subtitle: 'Philippe Laffont · TMT & AI Infrastructure Concentrator',
+      filing: '13F Q3/Q4 Filing',
+      holdings: [
+        { ticker: 'META', weight: 26, action: 'Core', note: 'Largest mega-cap social & AI ad yield holding' },
+        { ticker: 'AMZN', weight: 22, action: 'Added', note: 'AWS margin expansion & custom Trainium build' },
+        { ticker: 'TSM', weight: 20, action: 'Added', note: 'Foundry bottleneck & CoWoS packaging conviction' },
+        { ticker: 'NVDA', weight: 18, action: 'Trimmed', note: 'Rebalanced after multi-quarter AI rally' },
+        { ticker: 'MRVL', weight: 14, action: 'New', note: 'Optical interconnect & custom ASIC growth sleeve' }
+      ]
+    },
+    duquesne: {
+      id: 'duquesne',
+      name: 'Duquesne Family Office',
+      subtitle: 'Stanley Druckenmiller · High-Conviction Macro & Semis Rotation',
+      filing: '13F Q3/Q4 Filing',
+      holdings: [
+        { ticker: 'MSFT', weight: 28, action: 'Core', note: 'Cloud hyperscaler secular compounding anchor' },
+        { ticker: 'NVDA', weight: 22, action: 'Added', note: 'Re-entered AI GPU compute cycle on pullback' },
+        { ticker: 'MRVL', weight: 20, action: 'New', note: '800G optical DSP & hyperscale switching leader' },
+        { ticker: 'TSM', weight: 16, action: 'Added', note: 'Leading-edge wafer monopoly exposure' },
+        { ticker: 'MU', weight: 14, action: 'New', note: 'HBM4 high-bandwidth memory cycle allocation' }
+      ]
+    },
+    berkshire: {
+      id: 'berkshire',
+      name: 'Berkshire Hathaway',
+      subtitle: 'Warren Buffett · Concentrated Cash-Flow Fortress',
+      filing: '13F Q3/Q4 Filing',
+      holdings: [
+        { ticker: 'AAPL', weight: 72, action: 'Trimmed', note: 'Remains dominant anchor equity despite trims' },
+        { ticker: 'AMZN', weight: 16, action: 'Core', note: 'Long-term e-commerce & cloud cash generator' },
+        { ticker: 'GOOGL', weight: 12, action: 'Added', note: 'Value-tilted search & cloud infrastructure sleeve' }
+      ]
+    },
+    tiger: {
+      id: 'tiger',
+      name: 'Tiger Global',
+      subtitle: 'Chase Coleman · Secular Software & AI Platform Compounders',
+      filing: '13F Q3/Q4 Filing',
+      holdings: [
+        { ticker: 'META', weight: 28, action: 'Core', note: 'Top conviction consumer AI monetization bet' },
+        { ticker: 'MSFT', weight: 24, action: 'Core', note: 'Enterprise Copilot & Azure seat expansion' },
+        { ticker: 'NVDA', weight: 20, action: 'Added', note: 'Data center inference demand thesis' },
+        { ticker: 'AMZN', weight: 16, action: 'Core', note: 'Cloud & retail margin leverage' },
+        { ticker: 'ARM', weight: 12, action: 'New', note: 'Royalty-rate step-up in AI edge silicon' }
+      ]
+    },
+    bridgewater: {
+      id: 'bridgewater',
+      name: 'Bridgewater Associates',
+      subtitle: 'Ray Dalio · Diversified Systematic Quality Allocation',
+      filing: '13F Q3/Q4 Filing',
+      holdings: [
+        { ticker: 'GOOGL', weight: 26, action: 'Added', note: 'Top systematic value-growth overweight' },
+        { ticker: 'NVDA', weight: 22, action: 'Added', note: 'Momentum + earnings revision factor leader' },
+        { ticker: 'MSFT', weight: 20, action: 'Core', note: 'Low-beta quality mega-cap anchor' },
+        { ticker: 'META', weight: 16, action: 'Core', note: 'Strong FCF margin & buyback yield' },
+        { ticker: 'AMD', weight: 16, action: 'New', note: 'Diversified data-center accelerator sleeve' }
+      ]
+    }
+  };
+
   const BIG_MONEY_DATA = [
-    { time: '15:41:12', ticker: 'MSFT', kind: 'darkpool', venue: 'EDGX Dark · 12,000 sh', notional: 5266800, signal: 'Bullish', note: 'Closing cross institutional accumulation' },
-    { time: '15:39:04', ticker: 'AVGO', kind: 'darkpool', venue: 'FINRA ADF · 18,500 sh', notional: 4041325, signal: 'Bullish', note: 'Above-VWAP institutional block print' },
-    { time: '15:35:22', ticker: 'NVDA', kind: 'block', venue: 'BATS Sweep · 44,000 sh', notional: 6460080, signal: 'Bullish', note: 'Ask-side institutional sweep into close' },
-    { time: '15:24:10', ticker: 'GOOGL', kind: 'darkpool', venue: 'FINRA TRF · 22,400 sh', notional: 4287360, signal: 'Neutral', note: 'Mid-spread institutional rebalance' },
-    { time: '15:11:45', ticker: 'AMZN', kind: 'darkpool', venue: 'FINRA ADF · 19,000 sh', notional: 4213060, signal: 'Bullish', note: 'Print at offer · institutional absorption' },
-    { time: '14:54:08', ticker: 'TSLA', kind: 'block', venue: 'ARCA Block · 9,200 sh', notional: 3390660, signal: 'Bearish', note: 'Below-bid institutional distribution' },
-    { time: '14:38:19', ticker: 'TSM', kind: 'darkpool', venue: 'IEX Dark · 14,500 sh', notional: 2966700, signal: 'Bullish', note: 'CoWoS packaging accumulation' }
+    { time: '15:41:12', ticker: 'MSFT', kind: 'darkpool', venue: 'EDGX Dark · 12,000 sh', notional: 5400000, signal: 'Bullish', note: 'Closing cross institutional accumulation' },
+    { time: '15:39:04', ticker: 'AVGO', kind: 'darkpool', venue: 'FINRA ADF · 18,500 sh', notional: 5867830, signal: 'Bullish', note: 'Above-VWAP institutional block print' },
+    { time: '15:35:22', ticker: 'NVDA', kind: 'block', venue: 'BATS Sweep · 44,000 sh', notional: 6107640, signal: 'Bullish', note: 'Ask-side institutional sweep into close' },
+    { time: '15:24:10', ticker: 'GOOGL', kind: 'darkpool', venue: 'FINRA TRF · 22,400 sh', notional: 6392736, signal: 'Neutral', note: 'Mid-spread institutional rebalance' },
+    { time: '15:11:45', ticker: 'AMZN', kind: 'darkpool', venue: 'FINRA ADF · 19,000 sh', notional: 4835880, signal: 'Bullish', note: 'Print at offer · institutional absorption' },
+    { time: '14:54:08', ticker: 'TSLA', kind: 'block', venue: 'ARCA Block · 9,200 sh', notional: 3777980, signal: 'Bearish', note: 'Below-bid institutional distribution' },
+    { time: '14:38:19', ticker: 'MRVL', kind: 'darkpool', venue: 'IEX Dark · 24,500 sh', notional: 3721795, signal: 'Bullish', note: 'Optical DSP accumulation block' }
   ];
 
   const OPTIONS_SWEEPS = [
-    { time: '15:42:18', ticker: 'NVDA', side: 'CALL', contract: '150C · Jan 27', premium: 6420000, volOi: '4.2x', bias: 'Bullish' },
-    { time: '15:34:51', ticker: 'META', side: 'CALL', contract: '620C · Feb 27', premium: 3810000, volOi: '3.1x', bias: 'Bullish' },
-    { time: '15:28:12', ticker: 'TSLA', side: 'PUT', contract: '360P · Jan 27', premium: 3150000, volOi: '2.8x', bias: 'Bearish' },
-    { time: '15:16:09', ticker: 'MRVL', side: 'CALL', contract: '120C · Mar 27', premium: 1840000, volOi: '5.4x', bias: 'Bullish' },
-    { time: '14:58:20', ticker: 'TSM', side: 'CALL', contract: '210C · Feb 27', premium: 2690000, volOi: '2.6x', bias: 'Bullish' },
-    { time: '14:47:15', ticker: 'MU', side: 'PUT', contract: '105P · Jan 27', premium: 1190000, volOi: '2.3x', bias: 'Bearish' },
-    { time: '14:22:40', ticker: 'AVGO', side: 'CALL', contract: '225C · Feb 27', premium: 2950000, volOi: '3.7x', bias: 'Bullish' }
+    { time: '15:42:18', ticker: 'NVDA', side: 'CALL', contract: '145C · Jan 27', premium: 6420000, volOi: '4.2x', bias: 'Bullish' },
+    { time: '15:34:51', ticker: 'META', side: 'CALL', contract: '630C · Feb 27', premium: 3810000, volOi: '3.1x', bias: 'Bullish' },
+    { time: '15:28:12', ticker: 'TSLA', side: 'PUT', contract: '400P · Jan 27', premium: 3150000, volOi: '2.8x', bias: 'Bearish' },
+    { time: '15:16:09', ticker: 'MRVL', side: 'CALL', contract: '160C · Mar 27', premium: 1840000, volOi: '5.4x', bias: 'Bullish' },
+    { time: '14:58:20', ticker: 'TSM', side: 'CALL', contract: '370C · Feb 27', premium: 2690000, volOi: '2.6x', bias: 'Bullish' },
+    { time: '14:47:15', ticker: 'MU', side: 'PUT', contract: '700P · Jan 27', premium: 1190000, volOi: '2.3x', bias: 'Bearish' },
+    { time: '14:22:40', ticker: 'AVGO', side: 'CALL', contract: '330C · Feb 27', premium: 2950000, volOi: '3.7x', bias: 'Bullish' }
   ];
 
   const OPTION_SPLITS = [
@@ -89,7 +168,7 @@
     { ticker: 'META', callPct: 66, callM: '$112M', putM: '$58M' },
     { ticker: 'MSFT', callPct: 63, callM: '$89M', putM: '$52M' },
     { ticker: 'TSLA', callPct: 44, callM: '$76M', putM: '$97M' },
-    { ticker: 'MU', callPct: 41, callM: '$24M', putM: '$35M' }
+    { ticker: 'ARM', callPct: 41, callM: '$24M', putM: '$35M' }
   ];
 
   const ROTATION_SERIES = {
@@ -144,7 +223,7 @@
     {
       time: 'Midday Desk · 12:30 ET',
       title: 'Mag7 Bifurcation: Cloud AI Leaders Bid While EV & Memory Hedge',
-      body: 'MSFT, AMZN, and META absorbed +$1.09B net institutional inflow while TSLA and MU saw put protection.'
+      body: 'MSFT, AMZN, and META absorbed +$1.09B net institutional inflow while TSLA and ARM saw put protection.'
     }
   ];
 
@@ -158,12 +237,14 @@
     refreshIntervalSec: 20,
     lastSyncedAt: 0,
     feedStatus: 'loading',
-    syncNotice: 'Syncing live quotes from Finnhub…',
+    syncNotice: 'Syncing live market quotes…',
     isRefreshing: false,
     sparkHistory: {},
+    selectedFund: 'pelosi',
     bmType: 'all',
     bmSentiment: 'all',
     bmMinSize: 0,
+    optAlphaFilter: 'all',
     optSide: 'all',
     horizon: '1Y',
     benchmark: 'SPY',
@@ -177,7 +258,7 @@
     chatMessages: [
       {
         role: 'model',
-        text: 'Ready to review your Mag7 & Semis portfolio with live Finnhub spot prices. Ask whether to rebalance weights or evaluate buying/selling specific call or put strikes.'
+        text: 'Ready to review your Mag7 & Semis portfolio with live market spot prices. Ask about your Rebalance Digest, strategy matrix comparisons, or specific call & put strikes.'
       }
     ],
     chatLoading: false,
@@ -192,6 +273,77 @@
   };
 
   let refreshTimerId = null;
+  let bridgeSeq = 0;
+  const pendingBridgeCalls = new Map();
+
+  function isEmbeddedPreview() {
+    try {
+      return (
+        window.parent &&
+        window.parent !== window &&
+        (window.location.origin === 'null' ||
+          window.location.protocol === 'about:' ||
+          window.location.protocol === 'srcdoc:')
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  window.addEventListener('message', (event) => {
+    const msg = event.data;
+    if (!msg || msg.type !== 'EA_API_RESPONSE' || typeof msg.id !== 'string') return;
+    const pending = pendingBridgeCalls.get(msg.id);
+    if (!pending) return;
+    pendingBridgeCalls.delete(msg.id);
+    window.clearTimeout(pending.timer);
+    pending.resolve({
+      ok: Boolean(msg.ok),
+      status: Number(msg.status) || 500,
+      data: msg.data || null,
+    });
+  });
+
+  function bridgeRequest(path, options) {
+    return new Promise((resolve, reject) => {
+      const id = 'ea_' + Date.now() + '_' + (++bridgeSeq);
+      const method = options && options.method === 'POST' ? 'POST' : 'GET';
+      let parsedBody;
+      if (options && typeof options.body === 'string') {
+        try {
+          parsedBody = JSON.parse(options.body);
+        } catch {
+          parsedBody = undefined;
+        }
+      }
+
+      const timer = window.setTimeout(() => {
+        pendingBridgeCalls.delete(id);
+        reject(new Error('Live Preview proxy request timed out.'));
+      }, 15000);
+
+      pendingBridgeCalls.set(id, { resolve, reject, timer });
+      window.parent.postMessage(
+        { type: 'EA_API_PROXY', id, path, method, body: parsedBody },
+        '*'
+      );
+    });
+  }
+
+  async function apiRequest(path, options) {
+    if (isEmbeddedPreview()) {
+      return bridgeRequest(path, options);
+    }
+    const res = await fetch(resolveApiUrl(path), options);
+    const text = await res.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = null;
+    }
+    return { ok: res.ok, status: res.status, data };
+  }
 
   function readStorage(key) {
     try {
@@ -341,7 +493,7 @@
       }
       if (parsed.quotes && applyQuoteSnapshot(parsed.quotes, parsed.profiles || {}, parsed.lastSyncedAt || 0)) {
         state.feedStatus = 'cached';
-        state.syncNotice = 'Cached quotes (' + formatClock(state.lastSyncedAt) + ') · Fetching Finnhub live…';
+        state.syncNotice = 'Cached quotes (' + formatClock(state.lastSyncedAt) + ') · Fetching live quotes…';
       }
     } catch {
       // Ignore malformed cache
@@ -365,6 +517,8 @@
     renderGreedIndex();
     renderTreemap();
     renderWatchlist();
+    renderBigMoney();
+    renderOptionsTab();
     renderBacktest();
     renderChain();
   }
@@ -376,43 +530,45 @@
 
     const allSymbols = EQUITIES.map((e) => e.ticker).concat(Object.keys(BENCHMARKS)).join(',');
     try {
-      const res = await fetch(resolveApiUrl('/api/market/quotes?symbols=' + encodeURIComponent(allSymbols)));
-      const text = await res.text();
-      let data = null;
-      try {
-        data = text ? JSON.parse(text) : null;
-      } catch {
-        data = null;
-      }
+      const res = await apiRequest('/api/market/quotes?symbols=' + encodeURIComponent(allSymbols));
+      const data = res.data;
 
       if (!res.ok || !data || !data.quotes) {
-        const errMsg = (data && data.error) ? data.error : 'Unable to reach Finnhub market proxy.';
+        const errMsg = (data && data.error) ? data.error : 'Unable to reach market quote proxy.';
         state.feedStatus = 'cached';
         state.syncNotice = state.lastSyncedAt
           ? 'Cached (' + formatClock(state.lastSyncedAt) + ') · ' + errMsg
-          : 'Baseline prices · ' + errMsg;
+          : 'Baseline quotes · ' + errMsg;
         return;
       }
 
       const ok = applyQuoteSnapshot(data.quotes, data.profiles || {}, data.fetchedAt || Date.now());
       if (ok) {
         persistQuoteCache(data.quotes, data.profiles || {}, state.lastSyncedAt);
+        const feedPrefix = data.source === 'finnhub' ? 'Finnhub Live' : 'Live Market Feed';
         if (data.warning) {
-          state.feedStatus = 'cached';
-          state.syncNotice = 'Cached Finnhub (' + formatClock(state.lastSyncedAt) + ') · ' + data.warning;
+          state.feedStatus = 'live';
+          state.syncNotice = feedPrefix + ' (' + formatClock(state.lastSyncedAt) + ') · ' + data.warning;
         } else {
           state.feedStatus = 'live';
           const cadenceLabel = state.refreshIntervalSec > 0 ? 'Auto ' + state.refreshIntervalSec + 's' : 'Auto Off';
-          state.syncNotice = 'Finnhub Live · Updated ' + formatClock(state.lastSyncedAt) + ' · ' + cadenceLabel;
+          state.syncNotice = feedPrefix + ' · Updated ' + formatClock(state.lastSyncedAt) + ' · ' + cadenceLabel;
         }
         renderLiveAffectedViews();
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Network error';
+      const rawMsg = err instanceof Error ? err.message : 'Network error';
+      const isGithubHost = window.location.hostname.endsWith('github.io');
       state.feedStatus = 'cached';
-      state.syncNotice = state.lastSyncedAt
-        ? 'Cached (' + formatClock(state.lastSyncedAt) + ') · ' + msg + ' (Retrying automatically)'
-        : 'Offline fallback · ' + msg;
+      if (isGithubHost && /failed to fetch|network/i.test(rawMsg)) {
+        state.syncNotice = state.lastSyncedAt
+          ? 'Cached (' + formatClock(state.lastSyncedAt) + ') · Publish AI Studio Shared App for remote live sync'
+          : 'Baseline quotes · Publish AI Studio Shared App to enable live remote sync';
+      } else {
+        state.syncNotice = state.lastSyncedAt
+          ? 'Cached (' + formatClock(state.lastSyncedAt) + ') · ' + rawMsg + ' (Retrying automatically)'
+          : 'Baseline quotes · ' + rawMsg;
+      }
     } finally {
       state.isRefreshing = false;
       updateSyncStatusUi();
@@ -452,9 +608,9 @@
     const advancers = EQUITIES.filter((e) => e.changePct > 0).length;
     const avgPct = EQUITIES.reduce((s, e) => s + e.changePct, 0) / EQUITIES.length;
     const breadthScore = Math.round((advancers / EQUITIES.length) * 100);
-    const momentumScore = Math.max(10, Math.min(95, Math.round(52 + avgPct * 12)));
+    const momentumScore = Math.max(10, Math.min(95, Math.round(52 + avgPct * 8)));
     const semiSpread = BENCHMARKS.SOXX.changePct - BENCHMARKS.SPY.changePct;
-    const riskAppetiteScore = Math.max(15, Math.min(95, Math.round(54 + semiSpread * 10)));
+    const riskAppetiteScore = Math.max(15, Math.min(95, Math.round(54 + semiSpread * 7)));
     const composite = Math.max(8, Math.min(96, Math.round(breadthScore * 0.35 + momentumScore * 0.4 + riskAppetiteScore * 0.25)));
     const label = composite >= 75 ? 'Extreme Greed' : composite >= 58 ? 'Greed' : composite <= 25 ? 'Extreme Fear' : composite <= 42 ? 'Fear' : 'Neutral';
 
@@ -617,6 +773,51 @@
   }
 
   function renderBigMoney() {
+    const semisMeta = document.getElementById('kpi-semis-meta');
+    if (semisMeta) {
+      const spread = BENCHMARKS.SOXX.changePct - BENCHMARKS.SPY.changePct;
+      semisMeta.textContent = 'SOXX ' + (spread >= 0 ? '+' : '') + spread.toFixed(2) + '% vs SPY';
+    }
+
+    const fund = BIG_MONEY_FUNDS[state.selectedFund] || BIG_MONEY_FUNDS.pelosi;
+    document.querySelectorAll('.fund-tab-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-fund-id') === fund.id);
+    });
+
+    let liveFundDayPct = 0;
+    const fundTotalW = fund.holdings.reduce((s, h) => s + h.weight, 0) || 1;
+    for (const h of fund.holdings) {
+      const eq = EQUITIES.find((e) => e.ticker === h.ticker);
+      if (eq) liveFundDayPct += (h.weight / fundTotalW) * eq.changePct;
+    }
+
+    const summaryBar = document.getElementById('fund-summary-bar');
+    if (summaryBar) {
+      const dayCls = liveFundDayPct >= 0 ? 'positive' : 'negative';
+      summaryBar.innerHTML =
+        '<div><strong>' + escapeHtml(fund.name) + '</strong> · <span>' + escapeHtml(fund.subtitle) + '</span></div>' +
+        '<div class="mono">' + escapeHtml(fund.filing) + ' · Live Day <strong class="' + dayCls + '">' + (liveFundDayPct >= 0 ? '+' : '') + liveFundDayPct.toFixed(2) + '%</strong></div>';
+    }
+
+    const fundBody = document.getElementById('fund-holdings-body');
+    if (fundBody) {
+      fundBody.innerHTML = fund.holdings
+        .map((h) => {
+          const eq = EQUITIES.find((e) => e.ticker === h.ticker) || EQUITIES[0];
+          const up = eq.changePct >= 0;
+          const actCls = h.action === 'Trimmed' ? 'warning' : h.action === 'New' || h.action === 'Added' ? 'positive' : '';
+          return '<tr>' +
+            '<td class="mono"><strong>' + escapeHtml(h.ticker) + '</strong></td>' +
+            '<td class="num mono">' + h.weight + '%</td>' +
+            '<td class="' + actCls + '">' + escapeHtml(h.action) + '</td>' +
+            '<td class="num mono">$' + eq.price.toFixed(2) + '</td>' +
+            '<td class="num mono ' + (up ? 'positive' : 'negative') + '">' + (up ? '+' : '') + eq.changePct.toFixed(2) + '%</td>' +
+            '<td>' + escapeHtml(h.note) + '</td>' +
+          '</tr>';
+        })
+        .join('');
+    }
+
     const tbody = document.getElementById('big-money-body');
     if (!tbody) return;
     const rows = BIG_MONEY_DATA.filter((r) => {
@@ -646,7 +847,55 @@
       .join('');
   }
 
+  function computeAlphaScore(eq) {
+    const flowPts = Math.min(28, Math.max(-12, eq.netFlowM / 18));
+    const skewPts = (1 - Math.min(1.1, eq.putCall)) * 34;
+    const volPts = Math.min(18, Math.max(0, (eq.relVol - 0.75) * 18));
+    const momentumPts = Math.min(18, Math.max(-12, eq.changePct * 2.2));
+    const darkPts = Math.max(0, (eq.darkPoolPct - 36) * 1.1);
+    const raw = Math.round(44 + flowPts + skewPts + volPts + momentumPts + darkPts);
+    return Math.max(18, Math.min(98, raw));
+  }
+
   function renderOptionsTab() {
+    const screenerBody = document.getElementById('options-screener-body');
+    if (screenerBody) {
+      const enriched = EQUITIES.map((eq) => {
+        const alpha = computeAlphaScore(eq);
+        const bias = eq.putCall <= 0.62 ? 'Calls' : eq.putCall >= 0.80 ? 'Puts' : 'Neutral';
+        return { eq, alpha, bias };
+      })
+        .filter((row) => {
+          if (state.optAlphaFilter === 'high') return row.alpha >= 75;
+          if (state.optAlphaFilter === 'calls') return row.bias === 'Calls';
+          if (state.optAlphaFilter === 'puts') return row.bias === 'Puts';
+          return true;
+        })
+        .sort((a, b) => b.alpha - a.alpha);
+
+      if (enriched.length === 0) {
+        screenerBody.innerHTML = '<tr><td colspan="7">No tracked equities match this options filter.</td></tr>';
+      } else {
+        screenerBody.innerHTML = enriched
+          .map((item) => {
+            const eq = item.eq;
+            const up = eq.changePct >= 0;
+            const alphaCls = item.alpha >= 75 ? 'positive' : item.alpha <= 45 ? 'negative' : 'warning';
+            const pcCls = eq.putCall <= 0.62 ? 'positive' : eq.putCall >= 0.80 ? 'negative' : '';
+            return '<tr>' +
+              '<td class="mono"><strong>' + escapeHtml(eq.ticker) + '</strong> <span style="color:var(--text-muted);font-size:0.75rem">' + escapeHtml(item.bias) + '</span></td>' +
+              '<td class="num mono">$' + eq.price.toFixed(2) + '</td>' +
+              '<td class="num mono ' + (up ? 'positive' : 'negative') + '">' + (up ? '+' : '') + eq.changePct.toFixed(2) + '%</td>' +
+              '<td class="num mono alpha-score ' + alphaCls + '">' + item.alpha + '</td>' +
+              '<td class="num mono">' + eq.ivRank + '%</td>' +
+              '<td class="num mono ' + pcCls + '">' + eq.putCall.toFixed(2) + '</td>' +
+              '<td class="num"><button type="button" class="btn btn-secondary btn-sm opt-chain-jump" data-chain-ticker="' + escapeHtml(eq.ticker) + '">Chain</button></td>' +
+            '</tr>';
+          })
+          .join('');
+      }
+    }
+
     const tbody = document.getElementById('options-body');
     const splitHost = document.getElementById('options-split-bars');
     if (tbody) {
@@ -675,80 +924,177 @@
     }
   }
 
-  function computeBacktest() {
-    const totalW = state.holdings.reduce((s, h) => s + Math.max(0, Number(h.weight) || 0), 0) || 1;
-    const yearsMap = { '3M': 0.25, '6M': 0.5, '1Y': 1.0, '3Y': 3.0 };
-    const yrs = yearsMap[state.horizon] || 1.0;
-
+  function simulatePortfolioMetrics(holdingsList, yrs) {
+    const totalW = holdingsList.reduce((s, h) => s + Math.max(0, Number(h.weight) || 0), 0) || 1;
     let weightedAnn = 0;
     let weightedVol = 0;
     let weightedLiveDayPct = 0;
-    for (const h of state.holdings) {
+    let topTicker = holdingsList[0] ? holdingsList[0].ticker : 'NVDA';
+    let topImpact = -Infinity;
+
+    for (const h of holdingsList) {
       const eq = EQUITIES.find((e) => e.ticker === h.ticker) || EQUITIES[0];
-      const w = (Math.max(0, Number(h.weight) || 0)) / totalW;
-      weightedAnn += w * (eq.annRet + (eq.changePct / 100) * 0.5);
+      const w = Math.max(0, Number(h.weight) || 0) / totalW;
+      weightedAnn += w * (eq.annRet + (eq.changePct / 100) * 0.45);
       weightedVol += w * eq.vol;
-      weightedLiveDayPct += w * eq.changePct;
+      const dayContrib = w * eq.changePct;
+      weightedLiveDayPct += dayContrib;
+      if (Math.abs(dayContrib) > topImpact) {
+        topImpact = Math.abs(dayContrib);
+        topTicker = eq.ticker;
+      }
     }
 
-    const benchInfo = BENCHMARKS[state.benchmark] || BENCHMARKS.SPY;
-    const benchAnn = benchInfo.annRet + (benchInfo.changePct / 100) * 0.5;
-
     const totalReturn = (Math.pow(1 + weightedAnn, yrs) - 1) * 100;
-    const benchTotal = (Math.pow(1 + benchAnn, yrs) - 1) * 100;
+    const est1M = (Math.pow(1 + weightedAnn, 1 / 12) - 1) * 100;
     const maxDd = -(weightedVol * Math.sqrt(yrs) * 44);
     const sharpe = (weightedAnn - 0.04) / (weightedVol || 0.2);
-    const alpha = totalReturn - benchTotal;
+
+    return {
+      weightedAnn,
+      weightedVol,
+      weightedLiveDayPct,
+      est1M,
+      totalReturn,
+      maxDd,
+      sharpe,
+      topTicker,
+    };
+  }
+
+  function computeBacktest() {
+    const yearsMap = { '3M': 0.25, '6M': 0.5, '1Y': 1.0, '3Y': 3.0 };
+    const yrs = yearsMap[state.horizon] || 1.0;
+
+    const portSim = simulatePortfolioMetrics(state.holdings, yrs);
+    const benchInfo = BENCHMARKS[state.benchmark] || BENCHMARKS.SPY;
+    const benchAnn = benchInfo.annRet + (benchInfo.changePct / 100) * 0.45;
+    const benchTotal = (Math.pow(1 + benchAnn, yrs) - 1) * 100;
+    const alpha = portSim.totalReturn - benchTotal;
 
     const steps = 12;
     const portCurve = [];
     const benchCurve = [];
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const wave = Math.sin(i * 1.15) * (weightedVol * 4.5 * Math.sin(t * Math.PI));
-      const pVal = 100 + totalReturn * t + wave;
+      const wave = Math.sin(i * 1.15) * (portSim.weightedVol * 4.5 * Math.sin(t * Math.PI));
+      const pVal = 100 + portSim.totalReturn * t + wave;
       const bVal = 100 + benchTotal * t + Math.sin(i * 0.9) * 2.2;
       portCurve.push(Number(pVal.toFixed(1)));
       benchCurve.push(Number(bVal.toFixed(1)));
     }
 
     return {
-      todayLivePct: (weightedLiveDayPct >= 0 ? '+' : '') + weightedLiveDayPct.toFixed(2) + '%',
-      todayPositive: weightedLiveDayPct >= 0,
-      totalReturn: (totalReturn >= 0 ? '+' : '') + totalReturn.toFixed(1) + '%',
-      cagr: (weightedAnn * 100).toFixed(1) + '%',
-      maxDrawdown: maxDd.toFixed(1) + '%',
-      sharpe: sharpe.toFixed(2),
+      todayLivePct: (portSim.weightedLiveDayPct >= 0 ? '+' : '') + portSim.weightedLiveDayPct.toFixed(2) + '%',
+      todayPositive: portSim.weightedLiveDayPct >= 0,
+      totalReturn: (portSim.totalReturn >= 0 ? '+' : '') + portSim.totalReturn.toFixed(1) + '%',
+      cagr: (portSim.weightedAnn * 100).toFixed(1) + '%',
+      maxDrawdown: portSim.maxDd.toFixed(1) + '%',
+      sharpe: portSim.sharpe.toFixed(2),
       alpha: (alpha >= 0 ? '+' : '') + alpha.toFixed(1) + '%',
       portCurve,
       benchCurve
     };
   }
 
-  function renderBacktest() {
-    const addSelect = document.getElementById('bt-add-ticker');
-    if (addSelect && addSelect.options.length === 0) {
-      addSelect.innerHTML = EQUITIES.map((e) => '<option value="' + escapeHtml(e.ticker) + '">' + escapeHtml(e.ticker) + ' · ' + escapeHtml(e.company) + '</option>').join('');
-    }
+  function computeRebalanceDigest() {
+    const totalW = state.holdings.reduce((s, h) => s + Math.max(0, Number(h.weight) || 0), 0) || 1;
+    const n = state.holdings.length || 1;
+    const maxSingleCap = Math.min(28, Math.max(20, Math.round(100 / Math.max(3, n) + 8)));
 
-    const holdingsHost = document.getElementById('bt-holdings-list');
-    if (holdingsHost) {
-      holdingsHost.innerHTML = state.holdings
-        .map((h, idx) => {
-          const eq = EQUITIES.find((e) => e.ticker === h.ticker);
-          const spotTag = eq ? ' · $' + eq.price.toFixed(2) : '';
-          return '<div class="holding-row">' +
-            '<strong class="mono">' + escapeHtml(h.ticker) + '<span style="font-weight:400;color:var(--text-muted);font-size:0.75rem">' + spotTag + '</span></strong>' +
-            '<div class="holding-controls">' +
-              '<input type="number" min="0" max="100" value="' + h.weight + '" data-holding-idx="' + idx + '" class="holding-weight-input" aria-label="Weight for ' + escapeHtml(h.ticker) + '" />' +
-              '<span class="mono">%</span>' +
-              '<button type="button" class="btn btn-secondary btn-sm remove-holding-btn" data-remove-idx="' + idx + '">Remove</button>' +
-            '</div>' +
-          '</div>';
-        })
-        .join('');
-    }
+    const rawTargets = state.holdings.map((h) => {
+      const eq = EQUITIES.find((e) => e.ticker === h.ticker) || EQUITIES[0];
+      const curPct = (Math.max(0, Number(h.weight) || 0) / totalW) * 100;
+      const invVol = 1 / Math.max(0.18, eq.vol);
+      return { ticker: h.ticker, curPct, invVol, eq };
+    });
 
+    const sumInvVol = rawTargets.reduce((s, r) => s + r.invVol, 0) || 1;
+    let allocated = 0;
+    const items = rawTargets.map((r, idx) => {
+      let target = Math.min(maxSingleCap, Math.max(5, Math.round((r.invVol / sumInvVol) * 100)));
+      if (idx === rawTargets.length - 1) {
+        target = Math.max(5, 100 - allocated);
+      }
+      allocated += target;
+      const curRounded = Math.round(r.curPct);
+      const drift = curRounded - target;
+      const action = Math.abs(drift) <= 2 ? 'On Target' : drift > 0 ? 'Trim' : 'Add';
+      return {
+        ticker: r.ticker,
+        curPct: curRounded,
+        targetPct: target,
+        drift,
+        action,
+      };
+    });
+
+    const sumDrift = items.reduce((s, x) => s + Math.abs(x.drift), 0) / 2;
+    const semisWeight = state.holdings.reduce((s, h) => {
+      const eq = EQUITIES.find((e) => e.ticker === h.ticker);
+      return eq && eq.group === 'semis' ? s + (Math.max(0, Number(h.weight) || 0) / totalW) * 100 : s;
+    }, 0);
+
+    return {
+      items,
+      turnoverPct: Math.round(sumDrift),
+      semisWeightPct: Math.round(semisWeight),
+      mag7WeightPct: Math.round(100 - semisWeight),
+    };
+  }
+
+  function buildStrategyPresets() {
+    const totalCap = EQUITIES.reduce((s, e) => s + e.capB, 0) || 1;
+    const capWeights = EQUITIES.map((e) => ({
+      ticker: e.ticker,
+      weight: Math.max(1, Number(((e.capB / totalCap) * 100).toFixed(1))),
+    }));
+
+    const eqWeight = Number((100 / EQUITIES.length).toFixed(1));
+    const equalWeights = EQUITIES.map((e) => ({
+      ticker: e.ticker,
+      weight: eqWeight,
+    }));
+
+    const topMom = EQUITIES.slice()
+      .sort((a, b) => b.changePct - a.changePct)
+      .slice(0, 5);
+    const momPcts = [30, 25, 20, 15, 10];
+    const momentumWeights = topMom.map((e, i) => ({
+      ticker: e.ticker,
+      weight: momPcts[i] || 10,
+    }));
+
+    return [
+      { id: 'user', name: 'Your Portfolio', holdings: state.holdings, isUser: true },
+      { id: 'cap', name: 'Cap-Weight (15)', holdings: capWeights, isUser: false },
+      { id: 'equal', name: 'Equal-Weight (15)', holdings: equalWeights, isUser: false },
+      { id: 'momentum', name: 'Momentum (Top 5)', holdings: momentumWeights, isUser: false },
+    ];
+  }
+
+  function computeStrategyMatrix() {
+    const yearsMap = { '3M': 0.25, '6M': 0.5, '1Y': 1.0, '3Y': 3.0 };
+    const yrs = yearsMap[state.horizon] || 1.0;
+
+    return buildStrategyPresets().map((preset) => {
+      const sim = simulatePortfolioMetrics(preset.holdings, yrs);
+      return {
+        id: preset.id,
+        name: preset.name,
+        isUser: preset.isUser,
+        holdings: preset.holdings,
+        todayPct: sim.weightedLiveDayPct,
+        est1M: sim.est1M,
+        horizonRet: sim.totalReturn,
+        sharpe: sim.sharpe,
+        maxDd: sim.maxDd,
+        topDriver: sim.topTicker,
+      };
+    });
+  }
+
+  function renderBacktestMetricsAndDigest() {
     const bt = computeBacktest();
     const metricsHost = document.getElementById('bt-metrics');
     if (metricsHost) {
@@ -788,6 +1134,81 @@
         '</svg>';
     }
 
+    const digest = computeRebalanceDigest();
+    const rebSummary = document.getElementById('bt-rebalance-summary');
+    if (rebSummary) {
+      rebSummary.innerHTML =
+        '<div><strong>Split:</strong> <span class="mono">Semis ' + digest.semisWeightPct + '% · Mag7 ' + digest.mag7WeightPct + '%</span></div>' +
+        '<div class="mono">Suggested Turnover: <strong>' + digest.turnoverPct + '%</strong></div>';
+    }
+
+    const rebList = document.getElementById('bt-rebalance-list');
+    if (rebList) {
+      rebList.innerHTML = digest.items
+        .map((item) => {
+          const actCls = item.action === 'Trim' ? 'negative' : item.action === 'Add' ? 'positive' : '';
+          const driftTxt = (item.drift > 0 ? '+' : '') + item.drift + '%';
+          return '<div class="rebalance-row">' +
+            '<div><strong class="mono">' + escapeHtml(item.ticker) + '</strong> <span class="rebalance-meta mono">' + item.curPct + '% -> ' + item.targetPct + '%</span></div>' +
+            '<div class="mono ' + actCls + '">' + escapeHtml(item.action) + ' (' + driftTxt + ')</div>' +
+          '</div>';
+        })
+        .join('');
+    }
+
+    const horHead = document.getElementById('matrix-horizon-head');
+    if (horHead) horHead.textContent = state.horizon + ' Est';
+
+    const matrixBody = document.getElementById('bt-matrix-body');
+    if (matrixBody) {
+      const rows = computeStrategyMatrix();
+      matrixBody.innerHTML = rows
+        .map((r) => {
+          const dayUp = r.todayPct >= 0;
+          const mUp = r.est1M >= 0;
+          const hUp = r.horizonRet >= 0;
+          const actionCell = r.isUser
+            ? '<span class="matrix-active-tag">Active</span>'
+            : '<button type="button" class="btn btn-secondary btn-sm load-strategy-btn" data-strategy-id="' + escapeHtml(r.id) + '">Load</button>';
+          return '<tr>' +
+            '<td><strong>' + escapeHtml(r.name) + '</strong></td>' +
+            '<td class="num mono ' + (dayUp ? 'positive' : 'negative') + '">' + (dayUp ? '+' : '') + r.todayPct.toFixed(2) + '%</td>' +
+            '<td class="num mono ' + (mUp ? 'positive' : 'negative') + '">' + (mUp ? '+' : '') + r.est1M.toFixed(1) + '%</td>' +
+            '<td class="num mono ' + (hUp ? 'positive' : 'negative') + '">' + (hUp ? '+' : '') + r.horizonRet.toFixed(1) + '%</td>' +
+            '<td class="num mono">' + r.sharpe.toFixed(2) + ' · ' + r.maxDd.toFixed(1) + '%</td>' +
+            '<td class="mono">' + escapeHtml(r.topDriver) + '</td>' +
+            '<td class="num">' + actionCell + '</td>' +
+          '</tr>';
+        })
+        .join('');
+    }
+  }
+
+  function renderBacktest() {
+    const addSelect = document.getElementById('bt-add-ticker');
+    if (addSelect && addSelect.options.length === 0) {
+      addSelect.innerHTML = EQUITIES.map((e) => '<option value="' + escapeHtml(e.ticker) + '">' + escapeHtml(e.ticker) + ' · ' + escapeHtml(e.company) + '</option>').join('');
+    }
+
+    const holdingsHost = document.getElementById('bt-holdings-list');
+    if (holdingsHost) {
+      holdingsHost.innerHTML = state.holdings
+        .map((h, idx) => {
+          const eq = EQUITIES.find((e) => e.ticker === h.ticker);
+          const spotTag = eq ? ' · $' + eq.price.toFixed(2) : '';
+          return '<div class="holding-row">' +
+            '<strong class="mono">' + escapeHtml(h.ticker) + '<span style="font-weight:400;color:var(--text-muted);font-size:0.75rem">' + spotTag + '</span></strong>' +
+            '<div class="holding-controls">' +
+              '<input type="number" min="0" max="100" value="' + h.weight + '" data-holding-idx="' + idx + '" class="holding-weight-input" aria-label="Weight for ' + escapeHtml(h.ticker) + '" />' +
+              '<span class="mono">%</span>' +
+              '<button type="button" class="btn btn-secondary btn-sm remove-holding-btn" data-remove-idx="' + idx + '">Remove</button>' +
+            '</div>' +
+          '</div>';
+        })
+        .join('');
+    }
+
+    renderBacktestMetricsAndDigest();
     renderChatLog();
   }
 
@@ -800,7 +1221,7 @@
         return '<div class="chat-msg ' + cls + '">' + formatMarkdownReply(m.text) + '</div>';
       })
       .join('');
-    log.innerHTML = html + (state.chatLoading ? '<div class="chat-msg model">Analyzing live spots &amp; strike context…</div>' : '');
+    log.innerHTML = html + (state.chatLoading ? '<div class="chat-msg model">Analyzing live spots, strategy matrix &amp; strike context…</div>' : '');
     log.scrollTop = log.scrollHeight;
   }
 
@@ -814,6 +1235,14 @@
 
     const bt = computeBacktest();
     const greed = getLiveGreedData();
+    const rebalanceDigest = computeRebalanceDigest();
+    const strategyMatrix = computeStrategyMatrix().map((r) => ({
+      name: r.name,
+      todayPct: Number(r.todayPct.toFixed(2)),
+      horizonRet: Number(r.horizonRet.toFixed(1)),
+      sharpe: Number(r.sharpe.toFixed(2)),
+      topDriver: r.topDriver,
+    }));
 
     const payloadMessages = state.chatMessages
       .filter((m) => m.role === 'user' || m.role === 'model')
@@ -831,7 +1260,7 @@
     }
 
     try {
-      const res = await fetch(resolveApiUrl('/api/gemini/backtest'), {
+      const res = await apiRequest('/api/gemini/backtest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -852,17 +1281,19 @@
               sharpe: bt.sharpe,
               alpha: bt.alpha,
             },
+            rebalanceDigest,
+            strategyComparisonMatrix: strategyMatrix,
             moneyVestGreedIndex: greed,
             selectedChainTicker: state.chainTicker,
           },
         }),
       });
 
-      const data = await res.json();
+      const data = res.data;
       if (!res.ok) {
-        throw new Error(data.error || 'Gemini request failed.');
+        throw new Error((data && data.error) || 'Gemini request failed.');
       }
-      state.chatMessages.push({ role: 'model', text: data.reply || 'No reply received.' });
+      state.chatMessages.push({ role: 'model', text: (data && data.reply) || 'No reply received.' });
     } catch (err) {
       state.chatMessages.push({
         role: 'error',
@@ -1021,7 +1452,7 @@
         }
         if (state.feedStatus === 'live' && state.lastSyncedAt) {
           const cadenceLabel = state.refreshIntervalSec > 0 ? 'Auto ' + state.refreshIntervalSec + 's' : 'Auto Off';
-          state.syncNotice = 'Finnhub Live · Updated ' + formatClock(state.lastSyncedAt) + ' · ' + cadenceLabel;
+          state.syncNotice = 'Live Market Feed · Updated ' + formatClock(state.lastSyncedAt) + ' · ' + cadenceLabel;
         }
         updateSyncStatusUi();
         scheduleAutoRefresh();
@@ -1113,6 +1544,26 @@
       });
     }
 
+    const fundSelector = document.getElementById('fund-selector');
+    if (fundSelector) {
+      fundSelector.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-fund-id]');
+        if (!btn) return;
+        state.selectedFund = btn.getAttribute('data-fund-id') || 'pelosi';
+        renderBigMoney();
+      });
+    }
+
+    const cloneFundBtn = document.getElementById('clone-fund-btn');
+    if (cloneFundBtn) {
+      cloneFundBtn.addEventListener('click', () => {
+        const fund = BIG_MONEY_FUNDS[state.selectedFund] || BIG_MONEY_FUNDS.pelosi;
+        state.holdings = fund.holdings.map((h) => ({ ticker: h.ticker, weight: h.weight }));
+        renderBacktest();
+        switchTab('backtest');
+      });
+    }
+
     document.querySelectorAll('.bm-type-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.bm-type-btn').forEach((b) => b.classList.remove('active'));
@@ -1135,6 +1586,29 @@
       bmSize.addEventListener('change', (e) => {
         state.bmMinSize = Number(e.target.value) || 0;
         renderBigMoney();
+      });
+    }
+
+    document.querySelectorAll('.opt-alpha-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.opt-alpha-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.optAlphaFilter = btn.getAttribute('data-alpha-filter') || 'all';
+        renderOptionsTab();
+      });
+    });
+
+    const screenerBody = document.getElementById('options-screener-body');
+    if (screenerBody) {
+      screenerBody.addEventListener('click', (e) => {
+        const jumpBtn = e.target.closest('.opt-chain-jump');
+        if (!jumpBtn) return;
+        const sym = jumpBtn.getAttribute('data-chain-ticker') || 'NVDA';
+        state.chainTicker = sym;
+        const selEl = document.getElementById('chain-ticker');
+        if (selEl) selEl.value = sym;
+        renderChain();
+        switchTab('chain');
       });
     }
 
@@ -1171,15 +1645,7 @@
         const idx = Number(input.getAttribute('data-holding-idx'));
         if (state.holdings[idx]) {
           state.holdings[idx].weight = Math.max(0, Number(input.value) || 0);
-          const bt = computeBacktest();
-          const metricsHost = document.getElementById('bt-metrics');
-          if (metricsHost) {
-            metricsHost.innerHTML =
-              '<div class="bt-stat"><span>Today (Live)</span><strong class="mono ' + (bt.todayPositive ? 'positive' : 'negative') + '">' + bt.todayLivePct + '</strong></div>' +
-              '<div class="bt-stat"><span>Total Return (' + escapeHtml(state.horizon) + ')</span><strong class="mono positive">' + bt.totalReturn + '</strong></div>' +
-              '<div class="bt-stat"><span>Alpha vs ' + escapeHtml(state.benchmark) + '</span><strong class="mono ' + (bt.alpha.startsWith('+') ? 'positive' : 'negative') + '">' + bt.alpha + '</strong></div>' +
-              '<div class="bt-stat"><span>Sharpe / Max DD</span><strong class="mono">' + bt.sharpe + ' · ' + bt.maxDrawdown + '</strong></div>';
-          }
+          renderBacktestMetricsAndDigest();
         }
       });
 
@@ -1217,6 +1683,40 @@
           ticker: h.ticker,
           weight: Math.round(((Number(h.weight) || 0) / sum) * 100),
         }));
+        renderBacktest();
+      });
+    }
+
+    const applyRebalBtn = document.getElementById('bt-apply-rebalance-btn');
+    if (applyRebalBtn) {
+      applyRebalBtn.addEventListener('click', () => {
+        const digest = computeRebalanceDigest();
+        state.holdings = digest.items.map((item) => ({
+          ticker: item.ticker,
+          weight: item.targetPct,
+        }));
+        renderBacktest();
+      });
+    }
+
+    const askRebalBtn = document.getElementById('bt-ask-rebalance-btn');
+    if (askRebalBtn) {
+      askRebalBtn.addEventListener('click', () => {
+        void sendGeminiQuestion(
+          'Review my Rebalance Digest and current Mag7/Semis split. Should I trim or add right now, and which option strikes complement this rebalance?'
+        );
+      });
+    }
+
+    const matrixBody = document.getElementById('bt-matrix-body');
+    if (matrixBody) {
+      matrixBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('.load-strategy-btn');
+        if (!btn) return;
+        const id = btn.getAttribute('data-strategy-id');
+        const preset = buildStrategyPresets().find((p) => p.id === id);
+        if (!preset) return;
+        state.holdings = preset.holdings.map((h) => ({ ticker: h.ticker, weight: Math.round(h.weight) }));
         renderBacktest();
       });
     }
@@ -1332,8 +1832,6 @@
   wireEvents();
   updateSyncStatusUi();
   renderLiveAffectedViews();
-  renderBigMoney();
-  renderOptionsTab();
   renderPulse();
   scheduleAutoRefresh();
   void fetchLiveQuotes(false);

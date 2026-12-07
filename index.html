@@ -35,7 +35,7 @@
       <main id="top" class="main-content">
         <div class="live-sync-bar" aria-live="polite">
           <div class="sync-meta">
-            <span id="live-sync-status" class="sync-state">Syncing Finnhub quotes…</span>
+            <span id="live-sync-status" class="sync-state">Syncing live market quotes…</span>
           </div>
           <div class="sync-controls">
             <label for="refresh-interval" class="sync-label">Auto</label>
@@ -115,18 +115,18 @@
           </article>
         </section>
 
-        <!-- TAB 2: BIG MONEY (Dark Pool & Institutional Capital Ledger) -->
+        <!-- TAB 2: BIG MONEY (Institutional Portfolio Trackers + Dark Pool Ledger) -->
         <section id="tab-big-money" class="tab-panel">
           <div class="kpi-strip">
             <article class="kpi-card">
               <span class="kpi-label">Mag7 Net Flow</span>
               <strong class="kpi-value mono positive" id="kpi-mag7-flow">+$1.84B</strong>
-              <span class="kpi-meta">5 of 7 accumulation</span>
+              <span class="kpi-meta" id="kpi-mag7-meta">5 of 7 accumulation</span>
             </article>
             <article class="kpi-card">
               <span class="kpi-label">Semis Net Flow</span>
               <strong class="kpi-value mono positive" id="kpi-semis-flow">+$1.29B</strong>
-              <span class="kpi-meta">SOX +1.42% vs SPY</span>
+              <span class="kpi-meta" id="kpi-semis-meta">SOXX relative flow</span>
             </article>
             <article class="kpi-card">
               <span class="kpi-label">Dark Pool Share</span>
@@ -134,6 +134,43 @@
               <span class="kpi-meta">Elevated NVDA &amp; AVGO</span>
             </article>
           </div>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2>Big Money Portfolio Tracker</h2>
+                <p class="card-sub">Follow congressional &amp; top 13F fund positioning across Mag7 &amp; Semis</p>
+              </div>
+              <button id="clone-fund-btn" class="btn btn-primary btn-sm" type="button">Clone to Backtest</button>
+            </div>
+
+            <div class="fund-tabs" id="fund-selector" role="tablist" aria-label="Tracked Big Money Funds">
+              <button class="fund-tab-btn active" data-fund-id="pelosi" type="button">Nancy Pelosi</button>
+              <button class="fund-tab-btn" data-fund-id="coatue" type="button">Coatue</button>
+              <button class="fund-tab-btn" data-fund-id="duquesne" type="button">Duquesne</button>
+              <button class="fund-tab-btn" data-fund-id="berkshire" type="button">Berkshire</button>
+              <button class="fund-tab-btn" data-fund-id="tiger" type="button">Tiger Global</button>
+              <button class="fund-tab-btn" data-fund-id="bridgewater" type="button">Bridgewater</button>
+            </div>
+
+            <div id="fund-summary-bar" class="fund-summary-bar"></div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Ticker</th>
+                    <th class="num">Weight</th>
+                    <th>Filing Action</th>
+                    <th class="num">Live Spot</th>
+                    <th class="num">Day %</th>
+                    <th>Disclosed Position / Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="fund-holdings-body"></tbody>
+              </table>
+            </div>
+          </article>
 
           <article class="card">
             <div class="card-head">
@@ -178,8 +215,39 @@
           </article>
         </section>
 
-        <!-- TAB 3: OPTIONS (Unusual Options Sweeps & Call/Put Breakdown) -->
+        <!-- TAB 3: OPTIONS (All 15 Tracked Stocks Alpha Score + Unusual Sweeps) -->
         <section id="tab-options" class="tab-panel">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2>Tracked Stocks · Alpha Score &amp; IV Rank</h2>
+                <p class="card-sub">All 15 Mag7 &amp; Semis names ranked by live momentum, options skew &amp; institutional flow</p>
+              </div>
+              <div class="segmented" role="tablist" aria-label="Options alpha filter">
+                <button class="opt-alpha-btn active" data-alpha-filter="all" type="button">All (15)</button>
+                <button class="opt-alpha-btn" data-alpha-filter="high" type="button">High Alpha (75+)</button>
+                <button class="opt-alpha-btn" data-alpha-filter="calls" type="button">Calls</button>
+                <button class="opt-alpha-btn" data-alpha-filter="puts" type="button">Puts</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Ticker</th>
+                    <th class="num">Spot</th>
+                    <th class="num">Day %</th>
+                    <th class="num">Alpha Score</th>
+                    <th class="num">IV Rank</th>
+                    <th class="num">Put/Call</th>
+                    <th class="num">Chain</th>
+                  </tr>
+                </thead>
+                <tbody id="options-screener-body"></tbody>
+              </table>
+            </div>
+          </article>
+
           <div class="options-layout">
             <article class="card">
               <div class="card-head">
@@ -222,15 +290,15 @@
           </div>
         </section>
 
-        <!-- TAB 4: BACKTEST (Editable Portfolio + Historical Curve + Gemini Strategy Chat) -->
+        <!-- TAB 4: BACKTEST (Portfolio Returns + Rebalance Digest + Multi-Strategy Matrix + Gemini Chat) -->
         <section id="tab-backtest" class="tab-panel">
           <div class="backtest-grid">
-            <div class="backtest-left">
+            <div class="backtest-left backtest-stack">
               <article class="card">
                 <div class="card-head">
                   <div>
-                    <h2>Editable Portfolio Allocation</h2>
-                    <p class="card-sub">Adjust weights, add holdings, and simulate historical return vs benchmark</p>
+                    <h2>Portfolio Returns &amp; Allocation</h2>
+                    <p class="card-sub">Edit weights, track live session returns, and simulate historical equity curve</p>
                   </div>
                   <div class="toolbar">
                     <select id="bt-horizon" class="select" aria-label="Backtest Horizon">
@@ -259,6 +327,21 @@
                 <div class="bt-metrics-grid" id="bt-metrics"></div>
                 <div id="bt-chart-host" class="svg-host"></div>
               </article>
+
+              <article class="card">
+                <div class="card-head">
+                  <div>
+                    <h2>Rebalance Digest</h2>
+                    <p class="card-sub">Drift check vs balanced core &amp; semis target bands</p>
+                  </div>
+                  <div class="toolbar">
+                    <button id="bt-apply-rebalance-btn" class="btn btn-secondary btn-sm" type="button">Apply Target</button>
+                    <button id="bt-ask-rebalance-btn" class="btn btn-primary btn-sm" type="button">Ask Gemini</button>
+                  </div>
+                </div>
+                <div id="bt-rebalance-summary" class="fund-summary-bar"></div>
+                <div id="bt-rebalance-list" class="rebalance-list"></div>
+              </article>
             </div>
 
             <div class="backtest-right">
@@ -271,9 +354,9 @@
                 </div>
 
                 <div class="quick-prompts" id="gemini-quick-prompts">
-                  <button class="chip-btn" type="button" data-prompt="Should I rebalance my current portfolio weights given the MoneyVest Greed Index and Semis flow?">Rebalance weights?</button>
+                  <button class="chip-btn" type="button" data-prompt="Should I rebalance my current portfolio weights given my Rebalance Digest and the MoneyVest Greed Index?">Rebalance weights?</button>
                   <button class="chip-btn" type="button" data-prompt="Which covered call strike on NVDA or AVGO makes sense right now to generate yield without capping upside too tightly?">NVDA/AVGO call strikes?</button>
-                  <button class="chip-btn" type="button" data-prompt="Suggest protective put strikes or collar structure to hedge downside risk on my Mag7 and Semis exposure.">Hedge with puts?</button>
+                  <button class="chip-btn" type="button" data-prompt="Compare my portfolio vs Cap-Weight, Equal-Weight, and Momentum strategies and suggest protective put strikes.">Compare strategies &amp; hedge?</button>
                 </div>
 
                 <div id="gemini-chat-log" class="chat-log" aria-live="polite"></div>
@@ -283,7 +366,7 @@
                     id="gemini-chat-input"
                     class="chat-input"
                     rows="2"
-                    placeholder="Ask Gemini about rebalancing, covered calls, protective puts, or specific strikes..."
+                    placeholder="Ask Gemini about rebalancing, strategy comparison, covered calls, or protective puts..."
                     required
                   ></textarea>
                   <button id="gemini-send-btn" class="btn btn-primary" type="submit">Ask Gemini</button>
@@ -291,6 +374,31 @@
               </article>
             </div>
           </div>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2>Multi-Strategy Daily Comparison Matrix</h2>
+                <p class="card-sub">Live daily &amp; horizon performance across Your Portfolio, Cap-Weight, Equal-Weight, and Momentum</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Strategy</th>
+                    <th class="num">Today %</th>
+                    <th class="num">1M Est</th>
+                    <th class="num" id="matrix-horizon-head">1Y Est</th>
+                    <th class="num">Sharpe / DD</th>
+                    <th>Top Driver</th>
+                    <th class="num">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="bt-matrix-body"></tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <!-- TAB 5: PULSE (Sector Rotation, Briefings & Flow Alerts) -->
