@@ -229,57 +229,6 @@ html[data-view="pc"] .main-content {
   font-size: 0.75rem !important;
 }
 
-/* Standalone Static Host Key Slot (Only shown on github.io / external static hosts) */
-.standalone-key-slot {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.standalone-key-slot:empty {
-  display: none;
-}
-
-.standalone-key-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 45;
-  width: min(320px, 86vw);
-  padding: 0.75rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0.625rem;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
-  display: none;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.standalone-key-popover.open {
-  display: flex;
-}
-
-.standalone-key-help {
-  margin: 0;
-  font-size: 0.6875rem;
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-
-.standalone-key-row {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.standalone-key-row .input {
-  flex: 1;
-  min-width: 0;
-  min-height: 34px;
-  font-size: 0.75rem;
-}
-
 /* Cards */
 .card {
   background: var(--surface);
@@ -707,7 +656,88 @@ html[data-view="pc"] .options-layout {
   height: 100%;
 }
 
-/* Backtest + Rebalance Digest + Strategy Matrix + Gemini Chat */
+/* Backtest Sub-Tabs, Strategy Matrix, Portfolio PnL, Rebalance & AI */
+.bt-subnav-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.65rem 1rem;
+}
+
+.bt-baseline-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.bt-baseline-meta strong {
+  color: var(--text);
+}
+
+.bt-subpanel {
+  display: none;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.bt-subpanel.active {
+  display: flex;
+}
+
+.bt-subvalue {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  opacity: 0.9;
+  margin-top: 0.1rem;
+}
+
+.bt-strat-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.bt-strat-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.bt-readout-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.bt-readout-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+}
+
+.bt-readout-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
 .backtest-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -715,7 +745,7 @@ html[data-view="pc"] .options-layout {
 }
 
 html[data-view="pc"] .backtest-grid {
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: 1fr 1.25fr;
   align-items: start;
 }
 

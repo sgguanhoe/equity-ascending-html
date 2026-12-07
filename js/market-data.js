@@ -9,7 +9,7 @@
     IMPORTED_FOCUS,
     DEFAULT_API_BASE,
     CACHE_KEY: 'equity_ascending_quote_cache_v1',
-    FINNHUB_TOKEN_KEY: 'equity_ascending_finnhub_token',
+    HISTORY_CACHE_KEY: 'equity_ascending_history_cache_v1',
     RULES_STORAGE_KEY: 'equity_ascending_alert_rules_v1',
   };
 
@@ -292,8 +292,11 @@
     bmMinSize: 0,
     optAlphaFilter: 'all',
     optSide: 'all',
-    horizon: '1Y',
+    btSubTab: 'matrix',
+    matrixRange: '3Y',
+    horizon: 'YTD',
     benchmark: 'SPY',
+    historyData: null,
     holdings: [
       { ticker: 'NVDA', weight: 30 },
       { ticker: 'MSFT', weight: 25 },
@@ -304,7 +307,7 @@
     chatMessages: [
       {
         role: 'model',
-        text: 'Ready to review your Mag7 & Semis portfolio with live market spot prices. Ask about your Rebalance Digest, strategy matrix comparisons, or specific call & put strikes.'
+        text: 'Ready to review your Mag7 & Semis portfolio on a $100,000 baseline using 3-year weekly closes and live spot prices. Ask about your Rebalance Digest, YTD/3Y Strategy Matrix comparisons, or specific call & put strikes.'
       }
     ],
     chatLoading: false,

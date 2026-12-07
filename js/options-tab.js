@@ -222,6 +222,7 @@
           input.value =
             'Should I buy or sell the ' + state.chainTicker + ' ' + state.chainExpiry + ' $' + label +
             spotStr + ' (Bid $' + bid + ' / Ask $' + ask + ', IV ' + iv + '%, Delta ' + delta + ') given my current portfolio?';
+          if (typeof EA.switchBacktestSubTab === 'function') EA.switchBacktestSubTab('rebalance-ai');
           if (typeof EA.switchTab === 'function') EA.switchTab('backtest');
           input.focus();
         }

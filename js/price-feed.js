@@ -1,46 +1,12 @@
-/* js/price-feed.js — Dedicated Price & Quote Collection Engine */
+/* js/price-feed.js — Dedicated Price & Historical Candle Collection Engine */
 (() => {
   'use strict';
 
   const EA = window.EquityAscending;
   const { EQUITIES, BENCHMARKS, CONFIG, state } = EA;
 
-  // Standalone GitHub Pages Configuration:
-  // Leave apiKey blank in committed files! On github.io, users can set their key via:
-  // 1) The standalone "Finnhub Key" button in the sync bar (stored only in browser localStorage)
-  // 2) Opening https://your-site.github.io/#finnhub_key=YOUR_KEY (captured & scrubbed from URL)
-  const FINNHUB_DIRECT_CONFIG = {
-    apiKey: '',
-    quoteEndpoint: 'https://finnhub.io/api/v1/quote',
-    batchSize: 6,
-  };
-
+  const HISTORY_TTL_MS = 6 * 60 * 60 * 1000;
   let refreshTimerId = null;
-
-  function captureHashFinnhubToken() {
-    try {
-      const hash = window.location.hash || '';
-      const match = hash.match(/finnhub_(?:key|token)=([^&]+)/i);
-      if (match && match[1]) {
-        const decoded = decodeURIComponent(match[1]).trim();
-        if (decoded) {
-          EA.writeStorage(CONFIG.FINNHUB_TOKEN_KEY, decoded);
-        }
-        if (window.history && typeof window.history.replaceState === 'function') {
-          window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-        }
-      }
-    } catch {
-      // Ignore hash parsing errors
-    }
-  }
-
-  function getFinnhubToken() {
-    const inline = (FINNHUB_DIRECT_CONFIG.apiKey || '').trim();
-    if (inline) return inline;
-    const saved = EA.readStorage(CONFIG.FINNHUB_TOKEN_KEY);
-    return saved ? saved.trim() : '';
-  }
 
   function updateSyncStatusUi() {
     const el = document.getElementById('live-sync-status');
@@ -54,81 +20,6 @@
     if (el) {
       el.className = 'sync-state ' + (state.feedStatus === 'live' ? 'live' : state.feedStatus === 'cached' ? 'cached' : '');
       el.textContent = state.syncNotice;
-    }
-    renderStandaloneKeyControl();
-  }
-
-  function renderStandaloneKeyControl() {
-    const slot = document.getElementById('standalone-key-slot');
-    if (!slot) return;
-
-    if (!EA.isStandaloneStaticHost()) {
-      slot.innerHTML = '';
-      return;
-    }
-
-    if (slot.dataset.wired === 'true') {
-      const toggleBtn = slot.querySelector('#standalone-key-toggle');
-      if (toggleBtn) {
-        toggleBtn.textContent = getFinnhubToken() ? 'Finnhub Key ✓' : 'Set Finnhub Key';
-      }
-      return;
-    }
-
-    slot.dataset.wired = 'true';
-    const hasToken = Boolean(getFinnhubToken());
-    slot.innerHTML =
-      '<button id="standalone-key-toggle" class="btn btn-secondary btn-sm" type="button">' +
-        (hasToken ? 'Finnhub Key ✓' : 'Set Finnhub Key') +
-      '</button>' +
-      '<div id="standalone-key-popover" class="standalone-key-popover" role="dialog" aria-label="Finnhub Browser Key">' +
-        '<p class="standalone-key-help">Stored only in this browser to pull Finnhub quotes directly on GitHub Pages. Falls back automatically to AI Studio backup if unavailable.</p>' +
-        '<div class="standalone-key-row">' +
-          '<input id="standalone-key-input" class="input mono" type="password" autocomplete="off" placeholder="Paste Finnhub token..." />' +
-          '<button id="standalone-key-save" class="btn btn-primary btn-sm" type="button">Save</button>' +
-          '<button id="standalone-key-clear" class="btn btn-secondary btn-sm" type="button">Clear</button>' +
-        '</div>' +
-      '</div>';
-
-    const toggle = document.getElementById('standalone-key-toggle');
-    const popover = document.getElementById('standalone-key-popover');
-    const input = document.getElementById('standalone-key-input');
-    const saveBtn = document.getElementById('standalone-key-save');
-    const clearBtn = document.getElementById('standalone-key-clear');
-
-    if (toggle && popover) {
-      toggle.addEventListener('click', () => {
-        const nextOpen = !popover.classList.contains('open');
-        popover.classList.toggle('open', nextOpen);
-        if (nextOpen && input) {
-          input.value = getFinnhubToken();
-          input.focus();
-        }
-      });
-    }
-
-    if (saveBtn && input && popover) {
-      saveBtn.addEventListener('click', () => {
-        const val = (input.value || '').trim();
-        if (val) {
-          EA.writeStorage(CONFIG.FINNHUB_TOKEN_KEY, val);
-        } else {
-          EA.removeStorage(CONFIG.FINNHUB_TOKEN_KEY);
-        }
-        popover.classList.remove('open');
-        if (toggle) toggle.textContent = getFinnhubToken() ? 'Finnhub Key ✓' : 'Set Finnhub Key';
-        void fetchLiveQuotes(true);
-      });
-    }
-
-    if (clearBtn && input && popover) {
-      clearBtn.addEventListener('click', () => {
-        EA.removeStorage(CONFIG.FINNHUB_TOKEN_KEY);
-        input.value = '';
-        popover.classList.remove('open');
-        if (toggle) toggle.textContent = 'Set Finnhub Key';
-        void fetchLiveQuotes(true);
-      });
     }
   }
 
@@ -196,7 +87,6 @@
   }
 
   function hydrateCachedQuotes() {
-    captureHashFinnhubToken();
     const raw = EA.readStorage(CONFIG.CACHE_KEY);
     if (!raw) return;
     try {
@@ -216,6 +106,21 @@
     }
   }
 
+  function hydrateCachedHistory() {
+    const raw = EA.readStorage(CONFIG.HISTORY_CACHE_KEY);
+    if (!raw) return false;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.dates) && parsed.dates.length >= 20 && parsed.series) {
+        state.historyData = parsed;
+        return typeof parsed.fetchedAt === 'number' && Date.now() - parsed.fetchedAt < HISTORY_TTL_MS;
+      }
+    } catch {
+      // Ignore malformed history cache
+    }
+    return false;
+  }
+
   function persistQuoteCache(quotes, profiles, fetchedAt) {
     EA.writeStorage(
       CONFIG.CACHE_KEY,
@@ -229,65 +134,23 @@
     );
   }
 
-  async function fetchFinnhubDirect(symbols, token) {
-    const quotes = {};
-    const batchSize = FINNHUB_DIRECT_CONFIG.batchSize;
-
-    for (let i = 0; i < symbols.length; i += batchSize) {
-      const chunk = symbols.slice(i, i + batchSize);
-      await Promise.all(
-        chunk.map(async (sym) => {
-          const url =
-            FINNHUB_DIRECT_CONFIG.quoteEndpoint +
-            '?symbol=' + encodeURIComponent(sym) +
-            '&token=' + encodeURIComponent(token);
-          const res = await fetch(url);
-          if (res.status === 401 || res.status === 403) {
-            throw new Error('Finnhub rejected API key');
-          }
-          if (res.status === 429) {
-            throw new Error('Finnhub direct rate limit reached');
-          }
-          if (!res.ok) {
-            throw new Error('Finnhub HTTP ' + res.status);
-          }
-          const data = await res.json();
-          if (data && typeof data.c === 'number' && data.c > 0) {
-            quotes[sym] = data;
-          }
-        })
-      );
+  async function fetchMarketHistory() {
+    if (hydrateCachedHistory()) {
+      if (typeof EA.renderBacktest === 'function') EA.renderBacktest();
+      return;
     }
-
-    if (Object.keys(quotes).length === 0) {
-      throw new Error('Finnhub direct returned no active quotes');
+    const allSymbols = EQUITIES.map((e) => e.ticker).concat(Object.keys(BENCHMARKS));
+    try {
+      const res = await EA.apiRequest('/api/market/history?symbols=' + encodeURIComponent(allSymbols.join(',')));
+      const data = res.data;
+      if (res.ok && data && Array.isArray(data.dates) && data.dates.length >= 20 && data.series) {
+        state.historyData = data;
+        EA.writeStorage(CONFIG.HISTORY_CACHE_KEY, JSON.stringify(data));
+        if (typeof EA.renderBacktest === 'function') EA.renderBacktest();
+      }
+    } catch {
+      // Fallback deterministic 3Y weekly baseline handles offline mode cleanly
     }
-
-    return {
-      source: 'finnhub-direct',
-      fetchedAt: Date.now(),
-      quotes,
-      profiles: {},
-      stale: false,
-      warning: null,
-    };
-  }
-
-  async function fetchAiStudioBackup(symbols) {
-    const res = await EA.apiRequest('/api/market/quotes?symbols=' + encodeURIComponent(symbols.join(',')));
-    const data = res.data;
-    if (!res.ok || !data || !data.quotes) {
-      const errMsg = (data && data.error) ? data.error : 'AI Studio quote proxy unavailable.';
-      throw new Error(errMsg);
-    }
-    return {
-      source: EA.isStandaloneStaticHost() ? 'ai-studio-backup' : 'finnhub',
-      fetchedAt: data.fetchedAt || Date.now(),
-      quotes: data.quotes,
-      profiles: data.profiles || {},
-      stale: Boolean(data.stale),
-      warning: data.warning || null,
-    };
   }
 
   async function fetchLiveQuotes(isManual) {
@@ -296,65 +159,34 @@
     updateSyncStatusUi();
 
     const allSymbols = EQUITIES.map((e) => e.ticker).concat(Object.keys(BENCHMARKS));
-    const standalone = EA.isStandaloneStaticHost();
-    const directToken = standalone ? getFinnhubToken() : '';
 
     try {
-      let payload = null;
-      let directFailReason = '';
-
-      if (standalone && directToken) {
-        try {
-          payload = await fetchFinnhubDirect(allSymbols, directToken);
-        } catch (directErr) {
-          directFailReason = directErr instanceof Error ? directErr.message : 'Direct Finnhub failed';
-          console.warn('[price-feed] Finnhub direct failed, switching to AI Studio backup:', directFailReason);
-        }
+      const res = await EA.apiRequest('/api/market/quotes?symbols=' + encodeURIComponent(allSymbols.join(',')));
+      const data = res.data;
+      if (!res.ok || !data || !data.quotes) {
+        const errMsg = (data && data.error) ? data.error : 'Finnhub quote proxy unavailable.';
+        throw new Error(errMsg);
       }
 
-      if (!payload) {
-        payload = await fetchAiStudioBackup(allSymbols);
-      }
-
-      const ok = applyQuoteSnapshot(payload.quotes, payload.profiles || {}, payload.fetchedAt);
+      const ok = applyQuoteSnapshot(data.quotes, data.profiles || {}, data.fetchedAt || Date.now());
       if (ok) {
-        persistQuoteCache(payload.quotes, payload.profiles || {}, state.lastSyncedAt);
+        persistQuoteCache(data.quotes, data.profiles || {}, state.lastSyncedAt);
         const cadenceLabel = state.refreshIntervalSec > 0 ? 'Auto ' + state.refreshIntervalSec + 's' : 'Auto Off';
         const clockStr = EA.formatClock(state.lastSyncedAt);
-
-        if (payload.source === 'finnhub-direct') {
-          state.feedStatus = 'live';
-          state.feedSourceLabel = 'Finnhub Direct';
-          state.syncNotice = 'Finnhub Direct · Updated ' + clockStr + ' · ' + cadenceLabel;
-        } else if (payload.source === 'ai-studio-backup') {
-          state.feedStatus = payload.stale ? 'cached' : 'live';
-          state.feedSourceLabel = 'AI Studio Backup';
-          const fallbackNote = directFailReason ? ' (Direct fallback)' : '';
-          state.syncNotice = payload.warning
-            ? 'AI Studio Backup Cached (' + clockStr + ') · ' + payload.warning
-            : 'AI Studio Backup · Updated ' + clockStr + ' · ' + cadenceLabel + fallbackNote;
-        } else {
-          state.feedStatus = payload.stale ? 'cached' : 'live';
-          state.feedSourceLabel = 'Finnhub Live';
-          state.syncNotice = payload.warning
-            ? 'Finnhub Cached (' + clockStr + ') · ' + payload.warning
-            : 'Finnhub Live · Updated ' + clockStr + ' · ' + cadenceLabel;
-        }
+        state.feedStatus = data.stale ? 'cached' : 'live';
+        state.feedSourceLabel = 'Finnhub Live';
+        state.syncNotice = data.warning
+          ? 'Finnhub Cached (' + clockStr + ') · ' + data.warning
+          : 'Finnhub Live · Updated ' + clockStr + ' · ' + cadenceLabel;
 
         EA.renderAllLiveViews();
       }
     } catch (err) {
       const rawMsg = err instanceof Error ? err.message : 'Network error';
       state.feedStatus = 'cached';
-      if (standalone && /failed to fetch|network/i.test(rawMsg)) {
-        state.syncNotice = state.lastSyncedAt
-          ? 'Cached (' + EA.formatClock(state.lastSyncedAt) + ') · Set Finnhub Key or publish AI Studio Shared App'
-          : 'Baseline quotes · Set Finnhub Key or publish AI Studio Shared App';
-      } else {
-        state.syncNotice = state.lastSyncedAt
-          ? 'Cached (' + EA.formatClock(state.lastSyncedAt) + ') · ' + rawMsg
-          : 'Baseline quotes · ' + rawMsg;
-      }
+      state.syncNotice = state.lastSyncedAt
+        ? 'Cached (' + EA.formatClock(state.lastSyncedAt) + ') · ' + rawMsg
+        : 'Baseline quotes · ' + rawMsg;
     } finally {
       state.isRefreshing = false;
       updateSyncStatusUi();
@@ -418,9 +250,10 @@
     });
   }
 
-  EA.FINNHUB_DIRECT_CONFIG = FINNHUB_DIRECT_CONFIG;
   EA.updateSyncStatusUi = updateSyncStatusUi;
   EA.hydrateCachedQuotes = hydrateCachedQuotes;
+  EA.hydrateCachedHistory = hydrateCachedHistory;
+  EA.fetchMarketHistory = fetchMarketHistory;
   EA.fetchLiveQuotes = fetchLiveQuotes;
   EA.scheduleAutoRefresh = scheduleAutoRefresh;
   EA.wirePriceFeedEvents = wirePriceFeedEvents;

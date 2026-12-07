@@ -159,6 +159,7 @@
     renderPulse();
     if (typeof EA.scheduleAutoRefresh === 'function') EA.scheduleAutoRefresh();
     if (typeof EA.fetchLiveQuotes === 'function') void EA.fetchLiveQuotes(false);
+    if (typeof EA.fetchMarketHistory === 'function') void EA.fetchMarketHistory();
   }
 
   boot();
