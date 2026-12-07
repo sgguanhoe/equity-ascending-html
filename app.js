@@ -545,14 +545,13 @@
       const ok = applyQuoteSnapshot(data.quotes, data.profiles || {}, data.fetchedAt || Date.now());
       if (ok) {
         persistQuoteCache(data.quotes, data.profiles || {}, state.lastSyncedAt);
-        const feedPrefix = data.source === 'finnhub' ? 'Finnhub Live' : 'Live Market Feed';
-        if (data.warning) {
-          state.feedStatus = 'live';
-          state.syncNotice = feedPrefix + ' (' + formatClock(state.lastSyncedAt) + ') · ' + data.warning;
+        if (data.warning || data.stale) {
+          state.feedStatus = data.stale ? 'cached' : 'live';
+          state.syncNotice = 'Finnhub Cached (' + formatClock(state.lastSyncedAt) + ') · ' + (data.warning || 'Serving cached quotes');
         } else {
           state.feedStatus = 'live';
           const cadenceLabel = state.refreshIntervalSec > 0 ? 'Auto ' + state.refreshIntervalSec + 's' : 'Auto Off';
-          state.syncNotice = feedPrefix + ' · Updated ' + formatClock(state.lastSyncedAt) + ' · ' + cadenceLabel;
+          state.syncNotice = 'Finnhub Live · Updated ' + formatClock(state.lastSyncedAt) + ' · ' + cadenceLabel;
         }
         renderLiveAffectedViews();
       }
