@@ -176,6 +176,15 @@ html[data-view="pc"] .pc-tabs {
   gap: 0.65rem;
 }
 
+html[data-view="mobile"] .standalone-key-popover {
+  position: fixed;
+  top: 58px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(360px, calc(100vw - 24px));
+}
+
 .standalone-key-popover[hidden] {
   display: none;
 }
@@ -918,9 +927,152 @@ html[data-view="pc"] .bt-metrics-grid {
   gap: 0.15rem;
 }
 
-.bt-stat span {
+.bt-subnav-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.bt-cap-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.875rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.08);
+  color: var(--warning);
+  font-size: 0.75rem;
+}
+
+.bt-cap-notice[hidden] {
+  display: none;
+}
+
+.bt-strat-sub {
   font-size: 0.6875rem;
   color: var(--text-muted);
+  padding-left: 0.85rem;
+  margin-top: 0.1rem;
+}
+
+.data-table td.bt-dd-cell {
+  white-space: normal;
+  min-width: 210px;
+  max-width: 310px;
+  line-height: 1.35;
+}
+
+.bt-dd-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.bt-dd-dates {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+.bt-dd-reason {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+
+.bt-driver-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+html[data-view="pc"] .bt-driver-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.bt-driver-card {
+  border: 1px solid var(--border);
+  border-top-width: 2px;
+  border-radius: 0.5rem;
+  background: var(--surface-alt);
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.bt-driver-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+}
+
+.bt-driver-meta {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.bt-driver-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.bt-driver-label {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bt-driver-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+}
+
+.bt-driver-note {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.bt-attribution-box {
+  padding: 0.625rem 0.75rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+}
+
+.bt-attribution-drivers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  font-size: 0.6875rem;
+}
+
+.holding-cash-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
 }
 
 .bt-stat strong {

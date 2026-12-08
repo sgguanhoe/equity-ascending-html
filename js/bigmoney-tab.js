@@ -95,7 +95,17 @@
     if (cloneFundBtn) {
       cloneFundBtn.addEventListener('click', () => {
         const fund = BIG_MONEY_FUNDS[state.selectedFund] || BIG_MONEY_FUNDS.pelosi;
-        state.holdings = fund.holdings.map((h) => ({ ticker: h.ticker, weight: h.weight }));
+        const rawHoldings = fund.holdings.map((h) => ({ ticker: h.ticker, weight: h.weight }));
+        if (typeof EA.enforceHoldingsCap === 'function') {
+          const capped = EA.enforceHoldingsCap(rawHoldings, state.maxStocks || 5);
+          state.holdings = capped.holdings;
+          state.capNotice =
+            capped.trimmedTickers.length > 0
+              ? 'Trimmed ' + capped.trimmedTickers.join(', ') + ' to fit Max ' + (state.maxStocks || 5) + ' stocks + Cash.'
+              : '';
+        } else {
+          state.holdings = rawHoldings.slice(0, state.maxStocks || 5);
+        }
         if (typeof EA.renderBacktest === 'function') EA.renderBacktest();
         if (typeof EA.switchTab === 'function') EA.switchTab('backtest');
       });

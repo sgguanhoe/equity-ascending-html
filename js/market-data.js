@@ -295,14 +295,16 @@
     optSide: 'all',
     btSubTab: 'matrix',
     matrixRange: '3Y',
+    maxStocks: 5,
+    capNotice: '',
     horizon: 'YTD',
     benchmark: 'SPY',
     historyData: null,
     holdings: [
-      { ticker: 'NVDA', weight: 30 },
-      { ticker: 'MSFT', weight: 25 },
-      { ticker: 'AVGO', weight: 20 },
-      { ticker: 'AAPL', weight: 15 },
+      { ticker: 'NVDA', weight: 27 },
+      { ticker: 'MSFT', weight: 22 },
+      { ticker: 'AVGO', weight: 18 },
+      { ticker: 'AAPL', weight: 13 },
       { ticker: 'META', weight: 10 }
     ],
     chatMessages: [

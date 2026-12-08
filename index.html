@@ -294,10 +294,16 @@
         <!-- TAB 4: BACKTEST (Strategy Matrix + Portfolio PnL + Rebalance & AI) -->
         <section id="tab-backtest" class="tab-panel">
           <div class="bt-subnav-bar">
-            <div class="segmented" role="tablist" aria-label="Backtest sub-tabs">
-              <button class="bt-subtab-btn active" data-bt-subtab="matrix" type="button">Strategy Matrix</button>
-              <button class="bt-subtab-btn" data-bt-subtab="pnl" type="button">Portfolio PnL</button>
-              <button class="bt-subtab-btn" data-bt-subtab="rebalance-ai" type="button">Rebalance &amp; AI</button>
+            <div class="bt-subnav-left">
+              <div class="segmented" role="tablist" aria-label="Backtest sub-tabs">
+                <button class="bt-subtab-btn active" data-bt-subtab="matrix" type="button">Strategy Matrix</button>
+                <button class="bt-subtab-btn" data-bt-subtab="pnl" type="button">Portfolio PnL</button>
+                <button class="bt-subtab-btn" data-bt-subtab="rebalance-ai" type="button">Rebalance &amp; AI</button>
+              </div>
+              <div class="segmented" role="group" aria-label="Maximum stock positions plus Cash">
+                <button class="bt-cap-btn active" data-bt-cap="5" type="button">Max 5 + Cash</button>
+                <button class="bt-cap-btn" data-bt-cap="7" type="button">Max 7 + Cash</button>
+              </div>
             </div>
             <div class="bt-baseline-meta mono">
               <span>Baseline: <strong>$100,000</strong></span>
@@ -306,13 +312,15 @@
             </div>
           </div>
 
-          <!-- SUB-TAB 1: STRATEGY MATRIX (YTD & 3Y Returns + $100K Gains Comparison) -->
+          <div id="bt-cap-notice" class="bt-cap-notice" hidden></div>
+
+          <!-- SUB-TAB 1: STRATEGY MATRIX (YTD & 3Y Returns + Max DD & Reason + Driver Analysis) -->
           <div id="bt-subpanel-matrix" class="bt-subpanel active">
             <article class="card">
               <div class="card-head">
                 <div>
-                  <h2>Strategy Returns &amp; Gains Comparison ($100,000 Starting Baseline)</h2>
-                  <p class="card-sub">Side-by-side YTD and 3Y realized returns &amp; dollar gains across Your Portfolio, Cap-Weight, Equal-Weight, and 6M Momentum</p>
+                  <h2 id="bt-matrix-title">Strategy Returns &amp; Gains Comparison ($100,000 Starting Baseline · Max 5 Stocks + Cash)</h2>
+                  <p id="bt-matrix-sub" class="card-sub">Concentrated ≤5-stock portfolios + T-bill Cash (~4.0% APY) · Walk-forward quarterly 6M Momentum</p>
                 </div>
                 <button id="bt-edit-weights-btn" class="btn btn-secondary btn-sm" type="button">Edit Portfolio Weights</button>
               </div>
@@ -324,14 +332,24 @@
                       <th class="num">Today %</th>
                       <th class="num">YTD % · $100K Gain</th>
                       <th class="num">3Y % · $100K Gain</th>
-                      <th class="num">Sharpe · Max DD</th>
-                      <th>Top Driver</th>
+                      <th class="num">Sharpe</th>
+                      <th>Max DD (3Y) &amp; Reason</th>
                       <th class="num">Action</th>
                     </tr>
                   </thead>
                   <tbody id="bt-matrix-body"></tbody>
                 </table>
               </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Strategy Driver &amp; Drawdown Analysis (3Y Realized Attribution)</h2>
+                  <p class="card-sub">Exact dollar winners, detractors, and Cash buffer contribution per strategy</p>
+                </div>
+              </div>
+              <div id="bt-driver-grid" class="bt-driver-grid"></div>
             </article>
 
             <article class="card">
@@ -357,8 +375,8 @@
               <article class="card">
                 <div class="card-head">
                   <div>
-                    <h2>Portfolio Holdings &amp; Weights</h2>
-                    <p class="card-sub">Weights normalize against a $100,000 starting baseline</p>
+                    <h2 id="bt-holdings-title">Portfolio Holdings (5/5 Stocks + Cash)</h2>
+                    <p class="card-sub">Unallocated weight below 100% earns ~4.0% APY T-bill Cash against $100,000</p>
                   </div>
                 </div>
 
@@ -366,7 +384,11 @@
                   <select id="bt-add-ticker" class="select" aria-label="Select ticker to add"></select>
                   <input id="bt-add-weight" class="input mono" type="number" min="1" max="100" value="10" aria-label="Weight percentage" />
                   <button id="bt-add-btn" class="btn btn-secondary" type="button">Add</button>
-                  <button id="bt-normalize-btn" class="btn btn-secondary" type="button">Normalize 100%</button>
+                </div>
+
+                <div class="toolbar">
+                  <button id="bt-scale-90-btn" class="btn btn-secondary btn-sm" type="button">90% Stocks + 10% Cash</button>
+                  <button id="bt-normalize-btn" class="btn btn-secondary btn-sm" type="button">Invest 100%</button>
                 </div>
 
                 <div id="bt-holdings-list" class="holdings-list"></div>
@@ -376,7 +398,7 @@
                 <div class="card-head">
                   <div>
                     <h2 id="bt-pnl-title">Portfolio Historical PnL (YTD)</h2>
-                    <p class="card-sub">Real weekly equity trajectory starting from $100,000 vs benchmark</p>
+                    <p id="bt-pnl-sub" class="card-sub">Real weekly equity trajectory starting from $100,000 vs benchmark</p>
                   </div>
                   <div class="toolbar">
                     <div class="segmented" role="tablist" aria-label="Backtest Horizon">
@@ -395,6 +417,7 @@
                 </div>
 
                 <div class="bt-metrics-grid" id="bt-metrics"></div>
+                <div id="bt-pnl-attribution" class="bt-attribution-box"></div>
                 <div id="bt-pnl-readout" class="bt-readout-bar mono"></div>
                 <div id="bt-chart-host" class="svg-host"></div>
               </article>
@@ -408,7 +431,7 @@
                 <div class="card-head">
                   <div>
                     <h2>Rebalance Digest</h2>
-                    <p class="card-sub">Inverse-volatility risk-parity target check vs current portfolio drift</p>
+                    <p id="bt-rebalance-sub" class="card-sub">Inverse-volatility risk-parity target check vs current portfolio drift</p>
                   </div>
                   <div class="toolbar">
                     <button id="bt-apply-rebalance-btn" class="btn btn-secondary btn-sm" type="button">Apply Target</button>
@@ -423,14 +446,14 @@
                 <div class="card-head">
                   <div>
                     <h2>Gemini Strategy &amp; Strike Advisor</h2>
-                    <p class="card-sub">Grounded in live spots, YTD/3Y weekly returns, and the Strategy Matrix</p>
+                    <p class="card-sub">Grounded in live spots, YTD/3Y weekly returns, Drawdown reasons &amp; Strategy Drivers</p>
                   </div>
                 </div>
 
                 <div class="quick-prompts" id="gemini-quick-prompts">
-                  <button class="chip-btn" type="button" data-prompt="Should I rebalance my current portfolio weights given my Rebalance Digest and the MoneyVest Greed Index?">Rebalance weights?</button>
+                  <button class="chip-btn" type="button" data-prompt="Should I rebalance my current portfolio weights given my Rebalance Digest, Cash reserve, and Max Drawdown drivers?">Rebalance weights?</button>
                   <button class="chip-btn" type="button" data-prompt="Which covered call strike on NVDA or AVGO makes sense right now to generate yield without capping upside too tightly?">NVDA/AVGO call strikes?</button>
-                  <button class="chip-btn" type="button" data-prompt="Compare my portfolio vs Cap-Weight, Equal-Weight, and 6M Momentum YTD & 3Y gains and suggest protective put strikes.">Compare strategies &amp; hedge?</button>
+                  <button class="chip-btn" type="button" data-prompt="Compare my portfolio vs Cap-Weight, Equal-Weight, and walk-forward 6M Momentum on YTD & 3Y gains, Max Drawdown reasons, and positive/negative drivers.">Compare strategies &amp; drawdowns?</button>
                 </div>
 
                 <div id="gemini-chat-log" class="chat-log" aria-live="polite"></div>
@@ -440,7 +463,7 @@
                     id="gemini-chat-input"
                     class="chat-input"
                     rows="2"
-                    placeholder="Ask Gemini about rebalancing, YTD/3Y strategy comparison, covered calls, or protective puts..."
+                    placeholder="Ask Gemini about rebalancing, drawdown causes, driver attribution, or option strikes..."
                     required
                   ></textarea>
                   <button id="gemini-send-btn" class="btn btn-primary" type="submit">Ask Gemini</button>

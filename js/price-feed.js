@@ -18,6 +18,7 @@
   let keyPopoverOpen = false;
   let refreshTimerId = null;
   let quietRetryTimerId = null;
+  let activeRequestSeq = 0;
 
   function isValidTokenFormat(token) {
     return typeof token === 'string' && /^[A-Za-z0-9_-]{8,80}$/.test(token.trim());
@@ -79,7 +80,7 @@
     }, FINNHUB_DIRECT.QUIET_RETRY_MS);
   }
 
-  function renderStandaloneKeyControl() {
+  function renderStandaloneKeyControl(forceFullRender) {
     const slot = document.getElementById('standalone-key-slot');
     if (!slot) return;
     if (!EA.isStandaloneStaticHost()) {
@@ -89,14 +90,23 @@
 
     const token = getSavedFinnhubToken();
     const hasToken = Boolean(token);
-    const btnLabel = hasToken ? (finnhubKeyRejected ? 'Update Finnhub Key' : 'Finnhub Key ✓') : 'Connect Finnhub Key';
+    const btnLabel = hasToken ? (finnhubKeyRejected ? 'Fix Key' : 'Finnhub ✓') : 'Finnhub Key';
+
+    // Never clobber the form/input while user is actively typing inside an open popover
+    const existingPopover = document.getElementById('standalone-key-popover');
+    if (!forceFullRender && keyPopoverOpen && existingPopover) {
+      const existingToggle = document.getElementById('standalone-key-toggle');
+      if (existingToggle) existingToggle.textContent = btnLabel;
+      return;
+    }
+
     const maskValue = hasToken ? token : '';
 
     slot.innerHTML =
       '<button id="standalone-key-toggle" class="btn btn-secondary btn-sm" type="button">' + escapeHtml(btnLabel) + '</button>' +
       '<div id="standalone-key-popover" class="standalone-key-popover"' + (keyPopoverOpen ? '' : ' hidden') + '>' +
         '<div class="standalone-key-popover-head">Live Finnhub Key (Browser Only)</div>' +
-        '<p class="standalone-key-popover-sub">Stored only in this browser so live quotes pull directly from Finnhub on GitHub Pages without exposing your key in code.</p>' +
+        '<p class="standalone-key-popover-sub">Stored only in your browser so GitHub Pages pulls directly from Finnhub first, then Yahoo/AI Studio backup.</p>' +
         '<form id="standalone-key-form" class="standalone-key-form">' +
           '<input id="standalone-key-input" class="input mono" type="password" autocomplete="off" placeholder="Paste Finnhub API key..." value="' + escapeHtml(maskValue) + '" aria-label="Finnhub API key" />' +
           '<div class="standalone-key-actions">' +
@@ -108,7 +118,7 @@
         '<div class="standalone-key-share">' +
           (hasToken ? '<button id="standalone-key-copy-link" class="btn btn-secondary btn-sm" type="button">Copy Auto-Load Bookmark Link</button>' : '') +
           '<span id="standalone-key-share-msg" class="standalone-key-status">' +
-            (hasToken ? 'Bookmark this private link so you never re-enter your key.' : 'Or open with #finnhub_key=YOUR_KEY in the URL once.') +
+            (hasToken ? 'Bookmark this private link so you never re-enter your key.' : 'Or open once with #finnhub_key=YOUR_KEY in the URL.') +
           '</span>' +
         '</div>' +
       '</div>';
@@ -127,7 +137,7 @@
       el.className = 'sync-state ' + (state.feedStatus === 'live' ? 'live' : state.feedStatus === 'cached' ? 'cached' : '');
       el.textContent = state.syncNotice;
     }
-    renderStandaloneKeyControl();
+    renderStandaloneKeyControl(false);
   }
 
   function buildIntradaySpark(ticker, q) {
@@ -363,7 +373,8 @@
   }
 
   async function fetchLiveQuotes(isManual) {
-    if (state.isRefreshing) return;
+    if (!isManual && state.isRefreshing) return;
+    const reqSeq = ++activeRequestSeq;
     state.isRefreshing = true;
     clearQuietRetry();
     updateSyncStatusUi();
@@ -377,6 +388,7 @@
     let sourceTag = 'Finnhub Live';
 
     try {
+      // Tier 1: Direct browser Finnhub when key is saved on standalone GitHub Pages
       if (standalone && savedToken && !finnhubKeyRejected) {
         try {
           payload = await fetchFinnhubDirect(savedToken, allSymbols);
@@ -386,15 +398,23 @@
         }
       }
 
+      // Tier 2 & 3: AI Studio Server Proxy (runs Finnhub -> Yahoo Finance -> Server Cache)
       if (!payload) {
         const res = await EA.apiRequest('/api/market/quotes?symbols=' + encodeURIComponent(allSymbols.join(',')));
         const data = res.data;
         if (!res.ok || !data || !data.quotes) {
-          throw new Error('Backup proxy unreachable.');
+          throw new Error('Backup quote server unreachable.');
         }
         payload = data;
-        sourceTag = standalone ? 'AI Studio Backup' : 'Finnhub Live';
+        sourceTag =
+          data.source === 'yahoo-backup'
+            ? 'Yahoo Backup'
+            : standalone
+              ? 'AI Studio Backup'
+              : 'Finnhub Live';
       }
+
+      if (reqSeq !== activeRequestSeq) return;
 
       const ok = applyQuoteSnapshot(payload.quotes, payload.profiles || {}, payload.fetchedAt || Date.now());
       if (ok) {
@@ -403,30 +423,40 @@
         const clockStr = EA.formatClock(state.lastSyncedAt);
         state.feedStatus = payload.stale ? 'cached' : 'live';
         state.feedSourceLabel = sourceTag;
-        state.syncNotice = payload.warning
-          ? 'Cached (' + clockStr + ') · ' + payload.warning
-          : sourceTag + ' · Updated ' + clockStr + ' · ' + cadenceLabel;
+        state.syncNotice =
+          payload.warning && payload.stale
+            ? 'Cached (' + clockStr + ') · ' + payload.warning
+            : sourceTag + ' · Updated ' + clockStr + ' · ' + cadenceLabel;
 
         EA.renderAllLiveViews();
       }
     } catch {
+      if (reqSeq !== activeRequestSeq) return;
       state.feedStatus = 'cached';
       if (state.lastSyncedAt) {
-        state.syncNotice =
-          standalone && !savedToken
-            ? 'Cached (' + EA.formatClock(state.lastSyncedAt) + ') · Reconnecting quietly (connect Finnhub Key)'
-            : 'Cached (' + EA.formatClock(state.lastSyncedAt) + ') · Reconnecting quietly…';
+        if (standalone && finnhubKeyRejected) {
+          state.syncNotice = 'Cached (' + EA.formatClock(state.lastSyncedAt) + ') · Finnhub key rejected — click Fix Key';
+        } else if (standalone && !savedToken) {
+          state.syncNotice = 'Cached (' + EA.formatClock(state.lastSyncedAt) + ') · Click Finnhub Key for live sync';
+        } else {
+          state.syncNotice = 'Cached (' + EA.formatClock(state.lastSyncedAt) + ') · Quotes retrying…';
+        }
       } else {
-        state.syncNotice =
-          standalone && !savedToken
-            ? 'Baseline quotes · Connect Finnhub Key for live sync'
-            : 'Baseline quotes · Reconnecting quietly…';
+        if (standalone && finnhubKeyRejected) {
+          state.syncNotice = 'Baseline quotes · Finnhub key rejected — click Fix Key';
+        } else if (standalone && !savedToken) {
+          state.syncNotice = 'Baseline quotes · Click Finnhub Key for live sync';
+        } else {
+          state.syncNotice = 'Baseline quotes · Quotes retrying…';
+        }
       }
       scheduleQuietRetry();
     } finally {
-      state.isRefreshing = false;
-      updateSyncStatusUi();
-      if (isManual) scheduleAutoRefresh();
+      if (reqSeq === activeRequestSeq) {
+        state.isRefreshing = false;
+        updateSyncStatusUi();
+        if (isManual) scheduleAutoRefresh();
+      }
     }
   }
 
@@ -447,24 +477,28 @@
   function wireStandaloneKeyControl() {
     const slot = document.getElementById('standalone-key-slot');
     if (!slot) return;
-    renderStandaloneKeyControl();
+    renderStandaloneKeyControl(true);
 
     slot.addEventListener('click', (e) => {
       const toggle = e.target.closest('#standalone-key-toggle');
       if (toggle) {
         keyPopoverOpen = !keyPopoverOpen;
-        renderStandaloneKeyControl();
+        renderStandaloneKeyControl(true);
+        if (keyPopoverOpen) {
+          const inp = document.getElementById('standalone-key-input');
+          if (inp && typeof inp.focus === 'function') inp.focus();
+        }
         return;
       }
       if (e.target.closest('#standalone-key-close')) {
         keyPopoverOpen = false;
-        renderStandaloneKeyControl();
+        renderStandaloneKeyControl(true);
         return;
       }
       if (e.target.closest('#standalone-key-clear')) {
         setSavedFinnhubToken('');
         keyPopoverOpen = false;
-        renderStandaloneKeyControl();
+        renderStandaloneKeyControl(true);
         void fetchLiveQuotes(true);
         return;
       }
@@ -497,7 +531,7 @@
         }
         setSavedFinnhubToken(nextToken);
         keyPopoverOpen = false;
-        renderStandaloneKeyControl();
+        renderStandaloneKeyControl(true);
         void fetchLiveQuotes(true);
       }
     });
@@ -505,7 +539,7 @@
     document.addEventListener('click', (e) => {
       if (keyPopoverOpen && !slot.contains(e.target)) {
         keyPopoverOpen = false;
-        renderStandaloneKeyControl();
+        renderStandaloneKeyControl(true);
       }
     });
   }
