@@ -10,8 +10,8 @@
     DEFAULT_API_BASE,
     CACHE_KEY: 'equity_ascending_quote_cache_v1',
     HISTORY_CACHE_KEY: 'equity_ascending_history_cache_v1',
+    NEWS_CACHE_KEY: 'equity_ascending_news_cache_v1',
     FINNHUB_TOKEN_KEY: 'equity_ascending_finnhub_token_v1',
-    RULES_STORAGE_KEY: 'equity_ascending_alert_rules_v1',
   };
 
   const EQUITIES = [
@@ -179,59 +179,62 @@
     { ticker: 'ARM', callPct: 41, callM: '$24M', putM: '$35M' }
   ];
 
-  const ROTATION_SERIES = {
-    '1D': {
-      labels: ['09:30', '10:30', '11:30', '12:30', '13:30', '14:30', '15:30'],
-      cohorts: [
-        { name: 'Fabless Semis', color: '#16a34a', points: [0, 0.45, 0.92, 1.18, 1.62, 2.04, 2.34] },
-        { name: 'Mag7 Core', color: '#1d4ed8', points: [0, 0.22, 0.48, 0.65, 0.91, 1.10, 1.28] },
-        { name: 'Foundry & Equip', color: '#7c3aed', points: [0, 0.30, 0.51, 0.72, 1.05, 1.29, 1.46] },
-        { name: 'Memory', color: '#d97706', points: [0, -0.18, -0.35, -0.22, -0.48, -0.55, -0.62] },
-        { name: 'SPY Benchmark', color: '#64748b', points: [0, 0.08, 0.19, 0.24, 0.31, 0.42, 0.48] }
-      ]
-    },
-    '1W': {
-      labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-      cohorts: [
-        { name: 'Fabless Semis', color: '#16a34a', points: [0, 1.4, 2.9, 4.3, 5.82] },
-        { name: 'Mag7 Core', color: '#1d4ed8', points: [0, 0.8, 1.6, 2.5, 3.14] },
-        { name: 'Foundry & Equip', color: '#7c3aed', points: [0, 1.1, 2.2, 3.0, 3.95] },
-        { name: 'Memory', color: '#d97706', points: [0, 0.3, -0.4, -0.8, -1.15] },
-        { name: 'SPY Benchmark', color: '#64748b', points: [0, 0.4, 0.7, 1.1, 1.42] }
-      ]
-    },
-    '1M': {
-      labels: ['W1', 'W2', 'W3', 'W4'],
-      cohorts: [
-        { name: 'Fabless Semis', color: '#16a34a', points: [0, 3.4, 7.6, 11.4] },
-        { name: 'Mag7 Core', color: '#1d4ed8', points: [0, 2.1, 5.2, 7.85] },
-        { name: 'Foundry & Equip', color: '#7c3aed', points: [0, 2.5, 5.1, 8.2] },
-        { name: 'Memory', color: '#d97706', points: [0, -0.8, 0.6, 1.9] },
-        { name: 'SPY Benchmark', color: '#64748b', points: [0, 1.0, 2.2, 3.45] }
-      ]
-    },
-    '1Q': {
-      labels: ['M1', 'M2', 'M3'],
-      cohorts: [
-        { name: 'Fabless Semis', color: '#16a34a', points: [0, 11.4, 24.6] },
-        { name: 'Mag7 Core', color: '#1d4ed8', points: [0, 7.9, 16.2] },
-        { name: 'Foundry & Equip', color: '#7c3aed', points: [0, 9.2, 19.1] },
-        { name: 'Memory', color: '#d97706', points: [0, 2.1, 6.4] },
-        { name: 'SPY Benchmark', color: '#64748b', points: [0, 4.1, 8.8] }
-      ]
-    }
-  };
-
-  const BRIEFINGS = [
+  const nowTs = Date.now();
+  const BASE_MARKET_NEWS = [
     {
-      time: 'Closing Tape · 15:45 ET',
-      title: 'Semis ASIC & Optical Sweeps Outpace Broad Mega-Cap Flow',
-      body: 'Institutional call buying concentrated in NVDA, AVGO, and MRVL at 2.14x call-to-put notional.'
+      id: 'desk-1',
+      ticker: 'NVDA',
+      headline: 'Blackwell Rack shipments accelerate into hyperscaler AI clusters',
+      summary: 'Hyperscaler CapEx budgets maintain GPU and CoWoS demand tightness while near-term call sweeps remain active.',
+      source: 'Institutional Desk',
+      url: '',
+      publishedAt: nowTs - 35 * 60000,
+      sentiment: 'Bullish',
+      category: 'Semis'
     },
     {
-      time: 'Midday Desk · 12:30 ET',
-      title: 'Mag7 Bifurcation: Cloud AI Leaders Bid While EV & Memory Hedge',
-      body: 'MSFT, AMZN, and META absorbed +$1.09B net institutional inflow while TSLA and ARM saw put protection.'
+      id: 'desk-2',
+      ticker: 'AVGO',
+      headline: 'Custom AI ASIC programs expand across top cloud providers',
+      summary: 'Networking and custom accelerator visibility supports stronger semiconductor gross margin guidance.',
+      source: 'Institutional Desk',
+      url: '',
+      publishedAt: nowTs - 80 * 60000,
+      sentiment: 'Bullish',
+      category: 'Semis'
+    },
+    {
+      id: 'desk-3',
+      ticker: 'AAPL',
+      headline: 'Services margin mix offsets cautious hardware upgrade pacing',
+      summary: 'Latest 13F filings show selective mega-cap trims balanced by long-term cash-flow compounder positioning.',
+      source: '13F Wire',
+      url: '',
+      publishedAt: nowTs - 140 * 60000,
+      sentiment: 'Neutral',
+      category: '13F & Policy'
+    },
+    {
+      id: 'desk-4',
+      ticker: 'TSLA',
+      headline: 'Implied volatility climbs ahead of delivery and margin checkpoints',
+      summary: 'Options desk reports defensive put hedging as traders price near-term automotive margin uncertainty.',
+      source: 'Options Desk',
+      url: '',
+      publishedAt: nowTs - 195 * 60000,
+      sentiment: 'Bearish',
+      category: 'Company'
+    },
+    {
+      id: 'desk-5',
+      ticker: 'MSFT',
+      headline: 'Azure enterprise AI workloads anchor cloud infrastructure spending',
+      summary: 'Off-exchange dark pool accumulation prints cluster near institutional VWAP levels.',
+      source: 'Macro Wire',
+      url: '',
+      publishedAt: nowTs - 250 * 60000,
+      sentiment: 'Bullish',
+      category: 'Macro'
     }
   ];
 
@@ -259,26 +262,17 @@
     }
   }
 
-  let initialRules = [
-    { id: 1, ticker: 'NVDA', kind: 'Options Sweep', thresholdM: 2.5, active: true },
-    { id: 2, ticker: 'AVGO', kind: 'Dark Pool Block', thresholdM: 3.0, active: true }
-  ];
-  try {
-    const savedRules = readStorage(CONFIG.RULES_STORAGE_KEY);
-    if (savedRules) {
-      const parsed = JSON.parse(savedRules);
-      if (Array.isArray(parsed) && parsed.length > 0) initialRules = parsed;
-    }
-  } catch {
-    // Keep default rules
-  }
-
   const state = {
     activeTab: 'markets',
     viewMode: 'mobile',
     greedPeriod: 'today',
     heatmapGroup: 'all',
     selectedTicker: CONFIG.IMPORTED_FOCUS[0] || 'NVDA',
+    stockChartHorizon: '1Y',
+    stockChartHoverIdx: null,
+    watchlistSubTab: 'tape',
+    watchlistSortKey: 'capB',
+    watchlistSortDir: 'desc',
     search: '',
     refreshIntervalSec: 20,
     lastSyncedAt: 0,
@@ -287,35 +281,38 @@
     syncNotice: 'Syncing live market quotes…',
     isRefreshing: false,
     sparkHistory: {},
+    bmSubTab: 'trackers',
     selectedFund: 'pelosi',
     bmType: 'all',
     bmSentiment: 'all',
     bmMinSize: 0,
-    optAlphaFilter: 'all',
+    newsArticles: BASE_MARKET_NEWS.slice(),
+    newsSource: 'Baseline Desk Wire',
+    newsLoading: false,
+    newsCategory: 'all',
+    newsTicker: 'ALL',
+    newsSentiment: 'all',
+    optSubTab: 'all-flow',
+    optFlowFilter: 'all',
     optSide: 'all',
     btSubTab: 'matrix',
     matrixRange: '3Y',
+    matrixHoverIdx: null,
     maxStocks: 5,
-    capNotice: '',
+    pnlFocus: 'cap',
+    clonedFundId: null,
+    pnlHoverIdx: null,
     horizon: 'YTD',
     benchmark: 'SPY',
     historyData: null,
-    holdings: [
-      { ticker: 'NVDA', weight: 27 },
-      { ticker: 'MSFT', weight: 22 },
-      { ticker: 'AVGO', weight: 18 },
-      { ticker: 'AAPL', weight: 13 },
-      { ticker: 'META', weight: 10 }
-    ],
     chatMessages: [
       {
         role: 'model',
-        text: 'Ready to review your Mag7 & Semis portfolio on a $100,000 baseline using 3-year weekly closes and live spot prices. Ask about your Rebalance Digest, YTD/3Y Strategy Matrix comparisons, or specific call & put strikes.'
+        text: 'Ready to review your Mag7 & Semis strategies on a $100,000 baseline using 3-year weekly closes and live spot prices. Ask about Cap-Weight vs Equal-Weight vs 6M Momentum, drawdown causes, Rebalance Digest, or specific call & put strikes.'
       }
     ],
     chatLoading: false,
-    timeframe: '1D',
-    rules: initialRules,
+    strikeDrawerOpen: false,
     chainTicker: 'NVDA',
     chainExpiry: '2027-01-15',
     chainSide: 'calls'
@@ -448,8 +445,7 @@
   EA.BIG_MONEY_DATA = BIG_MONEY_DATA;
   EA.OPTIONS_SWEEPS = OPTIONS_SWEEPS;
   EA.OPTION_SPLITS = OPTION_SPLITS;
-  EA.ROTATION_SERIES = ROTATION_SERIES;
-  EA.BRIEFINGS = BRIEFINGS;
+  EA.BASE_MARKET_NEWS = BASE_MARKET_NEWS;
   EA.state = state;
 
   EA.readStorage = readStorage;
@@ -465,8 +461,10 @@
   EA.formatClock = formatClock;
 
   EA.renderAllLiveViews = function renderAllLiveViews() {
+    if (typeof EA.renderBenchmarks === 'function') EA.renderBenchmarks();
     if (typeof EA.renderGreedIndex === 'function') EA.renderGreedIndex();
     if (typeof EA.renderTreemap === 'function') EA.renderTreemap();
+    if (typeof EA.renderStockChart === 'function') EA.renderStockChart();
     if (typeof EA.renderWatchlist === 'function') EA.renderWatchlist();
     if (typeof EA.renderBigMoney === 'function') EA.renderBigMoney();
     if (typeof EA.renderOptionsTab === 'function') EA.renderOptionsTab();

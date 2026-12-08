@@ -355,6 +355,7 @@
 
   async function fetchMarketHistory() {
     if (hydrateCachedHistory()) {
+      if (typeof EA.renderStockChart === 'function') EA.renderStockChart();
       if (typeof EA.renderBacktest === 'function') EA.renderBacktest();
       return;
     }
@@ -365,10 +366,60 @@
       if (res.ok && data && Array.isArray(data.dates) && data.dates.length >= 20 && data.series) {
         state.historyData = data;
         EA.writeStorage(CONFIG.HISTORY_CACHE_KEY, JSON.stringify(data));
+        if (typeof EA.renderStockChart === 'function') EA.renderStockChart();
         if (typeof EA.renderBacktest === 'function') EA.renderBacktest();
       }
     } catch {
       // Deterministic 3Y weekly baseline handles offline / CORS-restricted hosts quietly
+    }
+  }
+
+  function hydrateCachedNews() {
+    const raw = EA.readStorage(CONFIG.NEWS_CACHE_KEY);
+    if (!raw) return false;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.articles) && parsed.articles.length > 0) {
+        state.newsArticles = parsed.articles;
+        state.newsSource = parsed.source || 'Cached Catalyst Wire';
+        return typeof parsed.fetchedAt === 'number' && Date.now() - parsed.fetchedAt < 10 * 60 * 1000;
+      }
+    } catch {
+      // Ignore malformed news cache
+    }
+    return false;
+  }
+
+  async function fetchMarketNews(isManual) {
+    if (!isManual && hydrateCachedNews()) {
+      if (typeof EA.renderBigMoney === 'function') EA.renderBigMoney();
+      if (typeof EA.renderWatchlist === 'function') EA.renderWatchlist();
+      return;
+    }
+    state.newsLoading = true;
+    if (typeof EA.renderBigMoney === 'function') EA.renderBigMoney();
+    const symbols = EQUITIES.map((e) => e.ticker).slice(0, 12).join(',');
+    try {
+      const res = await EA.apiRequest('/api/market/news?symbols=' + encodeURIComponent(symbols));
+      const data = res.data;
+      if (res.ok && data && Array.isArray(data.articles) && data.articles.length > 0) {
+        state.newsArticles = data.articles;
+        state.newsSource = data.source || 'Live News Wire';
+        EA.writeStorage(
+          CONFIG.NEWS_CACHE_KEY,
+          JSON.stringify({
+            articles: data.articles,
+            source: state.newsSource,
+            fetchedAt: data.fetchedAt || Date.now(),
+          })
+        );
+      }
+    } catch {
+      // Retain baseline desk wire silently when proxy is unreachable
+    } finally {
+      state.newsLoading = false;
+      if (typeof EA.renderBigMoney === 'function') EA.renderBigMoney();
+      if (typeof EA.renderWatchlist === 'function') EA.renderWatchlist();
     }
   }
 
@@ -589,7 +640,9 @@
   EA.updateSyncStatusUi = updateSyncStatusUi;
   EA.hydrateCachedQuotes = hydrateCachedQuotes;
   EA.hydrateCachedHistory = hydrateCachedHistory;
+  EA.hydrateCachedNews = hydrateCachedNews;
   EA.fetchMarketHistory = fetchMarketHistory;
+  EA.fetchMarketNews = fetchMarketNews;
   EA.fetchLiveQuotes = fetchLiveQuotes;
   EA.scheduleAutoRefresh = scheduleAutoRefresh;
   EA.wireStandaloneKeyControl = wireStandaloneKeyControl;

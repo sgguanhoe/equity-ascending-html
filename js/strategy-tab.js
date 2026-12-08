@@ -10,10 +10,10 @@
   const CASH_ANNUAL_YIELD = 0.04;
   const CASH_WEEKLY_RET = Math.pow(1 + CASH_ANNUAL_YIELD, 1 / 52) - 1;
   const STRATEGY_COLORS = {
-    user: '#2563eb',
     cap: '#0ea5e9',
     equal: '#16a34a',
     momentum: '#d97706',
+    cloned: '#7c3aed',
   };
 
   function formatUsd(val) {
@@ -491,20 +491,86 @@
     });
   }
 
+  function getActiveSleeve(history, maxStocks) {
+    const cap = maxStocks === 7 ? 7 : 5;
+    if (state.pnlFocus === 'cloned' && state.clonedFundId && EA.BIG_MONEY_FUNDS && EA.BIG_MONEY_FUNDS[state.clonedFundId]) {
+      const fund = EA.BIG_MONEY_FUNDS[state.clonedFundId];
+      const capped = enforceHoldingsCap(fund.holdings || [], cap);
+      return {
+        id: 'cloned',
+        name: fund.name + ' (13F Preview · Max ' + cap + ' + Cash)',
+        shortName: '13F: ' + fund.name.split(' ')[0],
+        holdings: capped.holdings,
+        cashPct: capped.cashPct,
+        isWalkForwardMom: false,
+        isCloned: true,
+        fund,
+      };
+    }
+
+    if (state.pnlFocus === 'equal') {
+      return {
+        id: 'equal',
+        name: 'Equal-Weight (Top ' + cap + ' + Cash)',
+        shortName: 'Equal-Weight',
+        holdings: buildConcentratedEqualWeights(cap),
+        cashPct: DEFAULT_CASH_RESERVE_PCT,
+        isWalkForwardMom: false,
+        isCloned: false,
+      };
+    }
+
+    if (state.pnlFocus === 'momentum') {
+      const endIdx = Math.max(0, (history && history.dates ? history.dates.length : 1) - 1);
+      return {
+        id: 'momentum',
+        name: '6M Momentum (Top ' + cap + ' + Cash)',
+        shortName: '6M Momentum',
+        holdings: rankMomentumHoldingsAt(history, endIdx, cap),
+        cashPct: DEFAULT_CASH_RESERVE_PCT,
+        isWalkForwardMom: true,
+        isCloned: false,
+      };
+    }
+
+    return {
+      id: 'cap',
+      name: 'Cap-Weight (Top ' + cap + ' + Cash)',
+      shortName: 'Cap-Weight',
+      holdings: buildConcentratedCapWeights(cap),
+      cashPct: DEFAULT_CASH_RESERVE_PCT,
+      isWalkForwardMom: false,
+      isCloned: false,
+    };
+  }
+
+  let lastMatrixView = null;
+  let lastPnlView = null;
+
   function computeBacktest() {
     const maxStocks = state.maxStocks === 7 ? 7 : 5;
     const history = resolveEffectiveHistory();
     const endIdx = history.dates.length - 1;
     const startIdx = findHorizonStartIndex(history.dates, state.horizon);
+    const sleeve = getActiveSleeve(history, maxStocks);
 
-    const capped = enforceHoldingsCap(state.holdings, maxStocks);
-    const portStats = simulateHistoricalRange(capped.holdings, history, startIdx, endIdx, maxStocks, false);
+    let portStats;
+    let activeHoldings = sleeve.holdings;
+    if (sleeve.isWalkForwardMom) {
+      const mom = simulateWalkForwardMomentum(history, startIdx, endIdx, maxStocks);
+      portStats = mom.stats;
+      activeHoldings = mom.currentHoldings;
+    } else {
+      portStats = simulateHistoricalRange(sleeve.holdings, history, startIdx, endIdx, maxStocks, false);
+    }
+
     const benchStats = simulateHistoricalRange([{ ticker: state.benchmark, weight: 100 }], history, startIdx, endIdx, 7, true);
-
-    const todayRaw = computeLiveDayPct(capped.holdings, maxStocks);
+    const todayRaw = computeLiveDayPct(activeHoldings, maxStocks);
     const alphaRaw = portStats.totalReturnPct - benchStats.totalReturnPct;
 
     return {
+      sleeve,
+      activeHoldings,
       historySource: history.source,
       startingUsd: STARTING_USD,
       endingUsd: portStats.endingUsd,
@@ -521,7 +587,7 @@
       sharpe: portStats.sharpe.toFixed(2),
       alpha: (alphaRaw >= 0 ? '+' : '') + alphaRaw.toFixed(1) + '%',
       alphaPositive: alphaRaw >= 0,
-      cashPct: capped.cashPct,
+      cashPct: portStats.cashWeightPct,
       cashGainUsd: portStats.cashGainUsd,
       positiveDrivers: portStats.positiveDrivers,
       negativeDrivers: portStats.negativeDrivers,
@@ -531,9 +597,9 @@
     };
   }
 
-  function computeRebalanceDigest() {
-    const maxStocks = state.maxStocks === 7 ? 7 : 5;
-    const capped = enforceHoldingsCap(state.holdings, maxStocks);
+  function computeRebalanceDigest(holdingsList, maxStocks) {
+    const cap = maxStocks === 7 ? 7 : 5;
+    const capped = enforceHoldingsCap(holdingsList || [], cap);
     const active = capped.holdings;
     const equityBudget = Math.max(0, 100 - capped.cashPct);
     const totalW = active.reduce((s, h) => s + Math.max(0, Number(h.weight) || 0), 0) || 1;
@@ -590,14 +656,12 @@
     const oneYrIdx = findHorizonStartIndex(history.dates, '1Y');
     const threeYrIdx = 0;
 
-    const userCapped = enforceHoldingsCap(state.holdings, maxStocks);
     const capWeights = buildConcentratedCapWeights(maxStocks);
     const equalWeights = buildConcentratedEqualWeights(maxStocks);
 
     const staticPresets = [
-      { id: 'user', name: 'Your Portfolio', holdings: userCapped.holdings, cashPct: userCapped.cashPct, isUser: true },
-      { id: 'cap', name: 'Cap-Weight (Top ' + maxStocks + ' + Cash)', holdings: capWeights, cashPct: DEFAULT_CASH_RESERVE_PCT, isUser: false },
-      { id: 'equal', name: 'Equal-Weight (Top ' + maxStocks + ' + Cash)', holdings: equalWeights, cashPct: DEFAULT_CASH_RESERVE_PCT, isUser: false },
+      { id: 'cap', name: 'Cap-Weight (Top ' + maxStocks + ' + Cash)', shortName: 'Cap-Weight', holdings: capWeights, cashPct: DEFAULT_CASH_RESERVE_PCT },
+      { id: 'equal', name: 'Equal-Weight (Top ' + maxStocks + ' + Cash)', shortName: 'Equal-Weight', holdings: equalWeights, cashPct: DEFAULT_CASH_RESERVE_PCT },
     ];
 
     const rows = staticPresets.map((preset) => {
@@ -607,7 +671,7 @@
       return {
         id: preset.id,
         name: preset.name,
-        isUser: preset.isUser,
+        shortName: preset.shortName,
         holdings: preset.holdings,
         stockCount: preset.holdings.length,
         cashPct: preset.cashPct,
@@ -638,7 +702,7 @@
     rows.push({
       id: 'momentum',
       name: '6M Momentum (Top ' + maxStocks + ' + Cash)',
-      isUser: false,
+      shortName: '6M Momentum',
       holdings: mom3Yr.currentHoldings,
       stockCount: mom3Yr.currentHoldings.length,
       cashPct: DEFAULT_CASH_RESERVE_PCT,
@@ -683,30 +747,94 @@
     if (target) target.classList.add('active');
   }
 
+  function updateMatrixReadoutAndCrosshair(hoverIdx) {
+    if (!lastMatrixView) return;
+    const { dates, curves, padL, plotW } = lastMatrixView;
+    const count = dates.length;
+    const activeIdx =
+      hoverIdx !== null && hoverIdx !== undefined && count > 0
+        ? Math.max(0, Math.min(count - 1, hoverIdx))
+        : Math.max(0, count - 1);
+
+    const overlayReadout = document.getElementById('bt-matrix-readout');
+    if (overlayReadout) {
+      const itemsHtml = curves
+        .map((c) => {
+          const val = c.values[activeIdx] !== undefined ? c.values[activeIdx] : STARTING_USD;
+          const pct = ((val / STARTING_USD) - 1) * 100;
+          const cls = pct >= 0 ? 'positive' : 'negative';
+          return '<span class="bt-readout-item">' +
+            '<span class="bt-strat-dot" style="background:' + c.color + '"></span>' +
+            '<span>' + escapeHtml(c.shortName) + ':</span>' +
+            '<strong>' + formatUsd(val) + '</strong>' +
+            '<span class="' + cls + '">(' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%)</span>' +
+          '</span>';
+        })
+        .join('');
+      overlayReadout.innerHTML = '<span>Week: <strong>' + escapeHtml(dates[activeIdx] || '—') + '</strong></span><div class="bt-readout-items">' + itemsHtml + '</div>';
+    }
+
+    const line = document.getElementById('bt-matrix-crosshair');
+    if (line) {
+      if (hoverIdx !== null && hoverIdx !== undefined && count > 1) {
+        const x = (padL + (activeIdx / Math.max(1, count - 1)) * plotW).toFixed(1);
+        line.setAttribute('x1', x);
+        line.setAttribute('x2', x);
+        line.style.display = '';
+      } else {
+        line.style.display = 'none';
+      }
+    }
+  }
+
+  function updatePnlReadoutAndCrosshair(hoverIdx) {
+    if (!lastPnlView) return;
+    const { dates, portCurve, benchCurve, benchLabel, padL, plotW } = lastPnlView;
+    const count = dates.length;
+    const activeIdx =
+      hoverIdx !== null && hoverIdx !== undefined && count > 0
+        ? Math.max(0, Math.min(count - 1, hoverIdx))
+        : Math.max(0, count - 1);
+
+    const pnlReadout = document.getElementById('bt-pnl-readout');
+    if (pnlReadout) {
+      const portVal = portCurve[activeIdx] !== undefined ? portCurve[activeIdx] : STARTING_USD;
+      const benchVal = benchCurve[activeIdx] !== undefined ? benchCurve[activeIdx] : STARTING_USD;
+      pnlReadout.innerHTML =
+        '<span>Date: <strong>' + escapeHtml(dates[activeIdx] || '—') + '</strong></span>' +
+        '<div class="bt-readout-items">' +
+          '<span>Strategy: <strong>' + formatUsd(portVal) + '</strong></span>' +
+          '<span>' + escapeHtml(benchLabel) + ': <strong>' + formatUsd(benchVal) + '</strong></span>' +
+        '</div>';
+    }
+
+    const line = document.getElementById('bt-pnl-crosshair');
+    if (line) {
+      if (hoverIdx !== null && hoverIdx !== undefined && count > 1) {
+        const x = (padL + (activeIdx / Math.max(1, count - 1)) * plotW).toFixed(1);
+        line.setAttribute('x1', x);
+        line.setAttribute('x2', x);
+        line.style.display = '';
+      } else {
+        line.style.display = 'none';
+      }
+    }
+  }
+
   function renderBacktestMetricsAndDigest() {
     const maxStocks = state.maxStocks === 7 ? 7 : 5;
     const bt = computeBacktest();
     const matrixBundle = computeStrategyMatrix();
+    const sleeve = bt.sleeve;
 
     document.querySelectorAll('.bt-cap-btn').forEach((b) => {
       b.classList.toggle('active', Number(b.getAttribute('data-bt-cap')) === maxStocks);
     });
 
-    const capNoticeEl = document.getElementById('bt-cap-notice');
-    if (capNoticeEl) {
-      if (state.capNotice) {
-        capNoticeEl.hidden = false;
-        capNoticeEl.innerHTML = '<span>' + escapeHtml(state.capNotice) + '</span><button id="bt-dismiss-cap" class="btn btn-secondary btn-sm" type="button">Dismiss</button>';
-      } else {
-        capNoticeEl.hidden = true;
-        capNoticeEl.innerHTML = '';
-      }
-    }
-
     const matrixTitle = document.getElementById('bt-matrix-title');
-    if (matrixTitle) matrixTitle.textContent = 'Strategy Returns & Gains Comparison ($100,000 Starting Baseline · Max ' + maxStocks + ' Stocks + Cash)';
+    if (matrixTitle) matrixTitle.textContent = '3-Strategy Comparison ($100,000 Baseline · Max ' + maxStocks + ' Stocks + 10% Cash)';
     const matrixSub = document.getElementById('bt-matrix-sub');
-    if (matrixSub) matrixSub.textContent = 'Concentrated <=' + maxStocks + '-stock portfolios + T-bill Cash (~4.0% APY) · Walk-forward quarterly 6M Momentum';
+    if (matrixSub) matrixSub.textContent = 'Compares Cap-Weight, Equal-Weight, and Walk-Forward Quarterly 6M Momentum (click any row to inspect PnL)';
 
     const histBadge = document.getElementById('bt-history-status');
     if (histBadge) {
@@ -715,10 +843,10 @@
           ? 'Yahoo 3Y Weekly Closes · Live Stitch'
           : matrixBundle.source === 'partial-fallback'
             ? 'Weekly Historical + Baseline · Live Stitch'
-            : 'Calibrated 3Y Weekly Baseline · Live Stitch';
+            : 'Calibrated 3Y Weekly Baseline';
     }
 
-    // Sub-Tab 1: Strategy Matrix first table
+    // Sub-Tab 1: 3-Strategy Comparison Table (no Your Portfolio, no Load column)
     const matrixBody = document.getElementById('bt-matrix-body');
     if (matrixBody) {
       matrixBody.innerHTML = matrixBundle.rows
@@ -726,29 +854,25 @@
           const dayUp = r.todayPct >= 0;
           const ytdUp = r.ytdPct >= 0;
           const y3Up = r.threeYrPct >= 0;
-          const dotColor = STRATEGY_COLORS[r.id] || '#2563eb';
-          const actionCell = r.isUser
-            ? '<span class="matrix-active-tag">Active</span>'
-            : '<button type="button" class="btn btn-secondary btn-sm load-strategy-btn" data-strategy-id="' + escapeHtml(r.id) + '">Load</button>';
-          return '<tr>' +
-            '<td><span class="bt-strat-name"><span class="bt-strat-dot" style="background:' + dotColor + '"></span><strong>' + escapeHtml(r.name) + '</strong></span><div class="bt-strat-sub mono">' + r.stockCount + ' stocks + ' + r.cashPct.toFixed(0) + '% Cash</div></td>' +
+          const dotColor = STRATEGY_COLORS[r.id] || '#0ea5e9';
+          return '<tr data-strategy-id="' + escapeHtml(r.id) + '" style="cursor:pointer">' +
+            '<td><span class="bt-strat-name"><span class="bt-strat-dot" style="background:' + dotColor + '"></span><strong>' + escapeHtml(r.shortName) + '</strong></span><div class="bt-strat-sub mono">' + r.stockCount + ' stocks + ' + r.cashPct.toFixed(0) + '% Cash</div></td>' +
             '<td class="num mono ' + (dayUp ? 'positive' : 'negative') + '">' + (dayUp ? '+' : '') + r.todayPct.toFixed(2) + '%</td>' +
             '<td class="num mono ' + (ytdUp ? 'positive' : 'negative') + '"><strong>' + (ytdUp ? '+' : '') + r.ytdPct.toFixed(1) + '%</strong><div class="bt-subvalue">' + formatSignedUsd(r.ytdGainUsd) + '</div></td>' +
             '<td class="num mono ' + (y3Up ? 'positive' : 'negative') + '"><strong>' + (y3Up ? '+' : '') + r.threeYrPct.toFixed(1) + '%</strong><div class="bt-subvalue">' + formatSignedUsd(r.threeYrGainUsd) + '</div></td>' +
-            '<td class="num mono">' + r.sharpe.toFixed(2) + '</td>' +
+            '<td class="num mono col-sm">' + r.sharpe.toFixed(2) + '</td>' +
             '<td class="bt-dd-cell"><div class="bt-dd-top"><strong class="mono negative">' + r.maxDd.toFixed(1) + '%</strong><span class="bt-dd-dates mono">' + escapeHtml(r.maxDdPeakDate) + ' -> ' + escapeHtml(r.maxDdTroughDate) + '</span></div><div class="bt-dd-reason">' + escapeHtml(r.maxDdReason) + '</div></td>' +
-            '<td class="num">' + actionCell + '</td>' +
           '</tr>';
         })
         .join('');
     }
 
-    // Sub-Tab 1: Per-Strategy Positive & Negative Driver Analysis Cards
+    // Sub-Tab 1: 3-Strategy Driver & Drawdown Cards
     const driverGrid = document.getElementById('bt-driver-grid');
     if (driverGrid) {
       driverGrid.innerHTML = matrixBundle.rows
         .map((r) => {
-          const color = STRATEGY_COLORS[r.id] || '#2563eb';
+          const color = STRATEGY_COLORS[r.id] || '#0ea5e9';
           const gainCls = r.threeYrGainUsd >= 0 ? 'positive' : 'negative';
           const posHtml =
             r.positiveDrivers.length > 0
@@ -772,7 +896,7 @@
         .join('');
     }
 
-    // Sub-Tab 1: 4-Curve Overlay Chart
+    // Sub-Tab 1: 3-Curve Overlay Chart with Crosshair Scrubbing
     const overlayTitle = document.getElementById('bt-overlay-title');
     if (overlayTitle) overlayTitle.textContent = '$100,000 Strategy Growth Overlay (' + state.matrixRange + ')';
     const activeDates =
@@ -786,32 +910,15 @@
       overlaySub.textContent = 'Weekly cumulative value from ' + activeDates[0] + ' through ' + activeDates[activeDates.length - 1];
     }
 
-    const overlayReadout = document.getElementById('bt-matrix-readout');
-    if (overlayReadout) {
-      const itemsHtml = matrixBundle.rows
-        .map((r) => {
-          const curve = state.matrixRange === 'YTD' ? r.ytdCurve : state.matrixRange === '1Y' ? r.oneYrCurve : r.threeYrCurve;
-          const endV = curve[curve.length - 1] || STARTING_USD;
-          const pct = ((endV / STARTING_USD) - 1) * 100;
-          const cls = pct >= 0 ? 'positive' : 'negative';
-          return '<span class="bt-readout-item">' +
-            '<span class="bt-strat-dot" style="background:' + (STRATEGY_COLORS[r.id] || '#2563eb') + '"></span>' +
-            '<span>' + escapeHtml(r.name) + ':</span>' +
-            '<strong>' + formatUsd(endV) + '</strong>' +
-            '<span class="' + cls + '">(' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%)</span>' +
-          '</span>';
-        })
-        .join('');
-      overlayReadout.innerHTML = '<span>As of <strong>' + escapeHtml(activeDates[activeDates.length - 1] || '—') + '</strong></span><div class="bt-readout-items">' + itemsHtml + '</div>';
-    }
+    const curves = matrixBundle.rows.map((r) => ({
+      id: r.id,
+      shortName: r.shortName,
+      color: STRATEGY_COLORS[r.id] || '#0ea5e9',
+      values: state.matrixRange === 'YTD' ? r.ytdCurve : state.matrixRange === '1Y' ? r.oneYrCurve : r.threeYrCurve,
+    }));
 
     const matrixChartHost = document.getElementById('bt-matrix-chart-host');
     if (matrixChartHost) {
-      const curves = matrixBundle.rows.map((r) => ({
-        id: r.id,
-        color: STRATEGY_COLORS[r.id] || '#2563eb',
-        values: state.matrixRange === 'YTD' ? r.ytdCurve : state.matrixRange === '1Y' ? r.oneYrCurve : r.threeYrCurve,
-      }));
       const all = curves.flatMap((c) => c.values).concat([STARTING_USD]);
       const min = Math.min(...all);
       const max = Math.max(...all);
@@ -837,11 +944,13 @@
       const baseY = padT + plotH - ((STARTING_USD - min) / span) * plotH;
 
       const polylines = curves
-        .map((c) => '<polyline fill="none" stroke="' + c.color + '" stroke-width="' + (c.id === 'user' ? '2.6' : '1.9') + '" points="' + toPts(c.values) + '" />')
+        .map((c) => '<polyline fill="none" stroke="' + c.color + '" stroke-width="2.1" points="' + toPts(c.values) + '" />')
         .join('');
 
+      lastMatrixView = { dates: activeDates, curves, w, padL, plotW };
+
       matrixChartHost.innerHTML =
-        '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Multi-strategy $100,000 growth comparison">' +
+        '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Multi-strategy $100,000 growth comparison" style="cursor:crosshair;touch-action:pan-y">' +
           '<line x1="' + padL + '" y1="' + padT + '" x2="' + (w - padR) + '" y2="' + padT + '" stroke="var(--border)" stroke-dasharray="3 3" />' +
           '<line x1="' + padL + '" y1="' + midY.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + midY.toFixed(1) + '" stroke="var(--border)" stroke-dasharray="3 3" />' +
           '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (w - padR) + '" y2="' + (padT + plotH) + '" stroke="var(--border)" />' +
@@ -850,18 +959,20 @@
           '<text x="' + (padL - 6) + '" y="' + (midY + 4).toFixed(1) + '" text-anchor="end" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">' + formatCompactK(midVal) + '</text>' +
           '<text x="' + (padL - 6) + '" y="' + (padT + plotH + 4) + '" text-anchor="end" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">' + formatCompactK(min) + '</text>' +
           polylines +
+          '<line id="bt-matrix-crosshair" x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3" style="display:none" />' +
           '<text x="' + padL + '" y="' + (h - 7) + '" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">' + escapeHtml(activeDates[0] || '') + '</text>' +
           '<text x="' + (padL + plotW / 2) + '" y="' + (h - 7) + '" text-anchor="middle" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">' + escapeHtml(activeDates[Math.floor(activeDates.length / 2)] || '') + '</text>' +
           '<text x="' + (w - padR) + '" y="' + (h - 7) + '" text-anchor="end" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">' + escapeHtml(activeDates[activeDates.length - 1] || '') + '</text>' +
         '</svg>';
+
+      updateMatrixReadoutAndCrosshair(state.matrixHoverIdx);
     }
 
-    // Sub-Tab 2: Portfolio PnL metrics + Attribution + SVG chart
-    const capped = enforceHoldingsCap(state.holdings, maxStocks);
+    // Sub-Tab 2: Strategy PnL KPIs + Attribution + Interactive SVG
     const pnlTitle = document.getElementById('bt-pnl-title');
-    if (pnlTitle) pnlTitle.textContent = 'Portfolio Historical PnL (' + state.horizon + ')';
+    if (pnlTitle) pnlTitle.textContent = sleeve.name + ' · ' + state.horizon + ' PnL';
     const pnlSub = document.getElementById('bt-pnl-sub');
-    if (pnlSub) pnlSub.textContent = 'Weekly equity trajectory from $100,000 (' + capped.holdings.length + ' stocks + ' + capped.cashPct.toFixed(0) + '% Cash)';
+    if (pnlSub) pnlSub.textContent = 'Weekly trajectory vs ' + state.benchmark + ' from $100,000 (' + bt.activeHoldings.length + ' stocks + ' + bt.cashPct.toFixed(0) + '% Cash)';
 
     const metricsHost = document.getElementById('bt-metrics');
     if (metricsHost) {
@@ -890,19 +1001,6 @@
         '</div>';
     }
 
-    const pnlReadout = document.getElementById('bt-pnl-readout');
-    if (pnlReadout) {
-      const lastDate = bt.dates[bt.dates.length - 1] || '—';
-      const portLast = bt.portCurve[bt.portCurve.length - 1] || STARTING_USD;
-      const benchLast = bt.benchCurve[bt.benchCurve.length - 1] || STARTING_USD;
-      pnlReadout.innerHTML =
-        '<span>Week: <strong>' + escapeHtml(lastDate) + '</strong></span>' +
-        '<div class="bt-readout-items">' +
-          '<span>Portfolio: <strong>' + formatUsd(portLast) + '</strong></span>' +
-          '<span>' + escapeHtml(state.benchmark) + ': <strong>' + formatUsd(benchLast) + '</strong></span>' +
-        '</div>';
-    }
-
     const chartHost = document.getElementById('bt-chart-host');
     if (chartHost) {
       const all = bt.portCurve.concat(bt.benchCurve).concat([STARTING_USD]);
@@ -928,9 +1026,20 @@
       const midVal = (min + max) / 2;
       const midY = padT + plotH - ((midVal - min) / span) * plotH;
       const baseY = padT + plotH - ((STARTING_USD - min) / span) * plotH;
+      const lineColor = STRATEGY_COLORS[sleeve.id] || 'var(--accent)';
+
+      lastPnlView = {
+        dates: bt.dates,
+        portCurve: bt.portCurve,
+        benchCurve: bt.benchCurve,
+        benchLabel: state.benchmark,
+        w,
+        padL,
+        plotW,
+      };
 
       chartHost.innerHTML =
-        '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Backtest historical PnL curve vs benchmark">' +
+        '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Backtest historical PnL curve vs benchmark" style="cursor:crosshair;touch-action:pan-y">' +
           '<line x1="' + padL + '" y1="' + padT + '" x2="' + (w - padR) + '" y2="' + padT + '" stroke="var(--border)" stroke-dasharray="3 3" />' +
           '<line x1="' + padL + '" y1="' + midY.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + midY.toFixed(1) + '" stroke="var(--border)" stroke-dasharray="3 3" />' +
           '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (w - padR) + '" y2="' + (padT + plotH) + '" stroke="var(--border)" />' +
@@ -939,17 +1048,20 @@
           '<text x="' + (padL - 6) + '" y="' + (midY + 4).toFixed(1) + '" text-anchor="end" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">' + formatCompactK(midVal) + '</text>' +
           '<text x="' + (padL - 6) + '" y="' + (padT + plotH + 4) + '" text-anchor="end" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">' + formatCompactK(min) + '</text>' +
           '<polyline fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4 3" points="' + toPts(bt.benchCurve) + '" />' +
-          '<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="' + toPts(bt.portCurve) + '" />' +
+          '<polyline fill="none" stroke="' + lineColor + '" stroke-width="2.5" points="' + toPts(bt.portCurve) + '" />' +
+          '<line id="bt-pnl-crosshair" x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="' + lineColor + '" stroke-width="1" stroke-dasharray="3 3" style="display:none" />' +
           '<text x="' + padL + '" y="' + (h - 7) + '" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">' + escapeHtml(bt.dates[0] || '') + '</text>' +
           '<text x="' + (padL + plotW / 2) + '" y="' + (h - 7) + '" text-anchor="middle" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">' + escapeHtml(bt.dates[Math.floor(bt.dates.length / 2)] || '') + '</text>' +
           '<text x="' + (w - padR) + '" y="' + (h - 7) + '" text-anchor="end" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">' + escapeHtml(bt.dates[bt.dates.length - 1] || '') + '</text>' +
         '</svg>';
+
+      updatePnlReadoutAndCrosshair(state.pnlHoverIdx);
     }
 
     // Sub-Tab 3: Rebalance Digest
-    const digest = computeRebalanceDigest();
+    const digest = computeRebalanceDigest(bt.activeHoldings, maxStocks);
     const rebSub = document.getElementById('bt-rebalance-sub');
-    if (rebSub) rebSub.textContent = 'Inverse-volatility risk-parity target check (preserving ' + digest.cashPct + '% Cash reserve)';
+    if (rebSub) rebSub.textContent = sleeve.name + ' · Preserving ' + digest.cashPct + '% T-bill Cash band';
     const rebSummary = document.getElementById('bt-rebalance-summary');
     if (rebSummary) {
       rebSummary.innerHTML =
@@ -974,45 +1086,67 @@
 
   function renderBacktest() {
     const maxStocks = state.maxStocks === 7 ? 7 : 5;
-    const capped = enforceHoldingsCap(state.holdings, maxStocks);
-    state.holdings = capped.holdings;
-
-    const addSelect = document.getElementById('bt-add-ticker');
-    if (addSelect && addSelect.options.length === 0) {
-      addSelect.innerHTML = EQUITIES.map((e) => '<option value="' + escapeHtml(e.ticker) + '">' + escapeHtml(e.ticker) + ' · ' + escapeHtml(e.company) + '</option>').join('');
+    const history = resolveEffectiveHistory();
+    const sleeve = getActiveSleeve(history, maxStocks);
+    if (state.pnlFocus === 'cloned' && !sleeve.isCloned) {
+      state.pnlFocus = 'cap';
     }
 
-    const holdingsTitle = document.getElementById('bt-holdings-title');
-    if (holdingsTitle) holdingsTitle.textContent = 'Portfolio Holdings (' + capped.holdings.length + '/' + maxStocks + ' Stocks + Cash)';
+    const sleevesTitle = document.getElementById('bt-sleeves-title');
+    if (sleevesTitle) {
+      sleevesTitle.textContent = 'Strategy Sleeves (' + sleeve.holdings.length + '/' + maxStocks + ' + ' + sleeve.cashPct.toFixed(0) + '% Cash)';
+    }
 
-    const selectedAdd = addSelect ? addSelect.value : 'NVDA';
-    const atCap = capped.holdings.length >= maxStocks && !capped.holdings.some((h) => h.ticker === selectedAdd);
-    const addBtn = document.getElementById('bt-add-btn');
-    if (addBtn) {
-      addBtn.disabled = atCap;
-      addBtn.textContent = atCap ? 'Max ' + maxStocks + ' Full' : 'Add';
+    const sleeveTabsEl = document.getElementById('bt-sleeve-tabs');
+    if (sleeveTabsEl) {
+      const baseBtns = [
+        { id: 'cap', label: 'Cap-Weight' },
+        { id: 'equal', label: 'Equal-Weight' },
+        { id: 'momentum', label: '6M Momentum' },
+      ]
+        .map((opt) => {
+          const active = state.pnlFocus === opt.id ? ' active' : '';
+          return '<button type="button" class="chip-btn bt-sleeve-btn' + active + '" data-pnl-focus="' + opt.id + '">' + opt.label + '</button>';
+        })
+        .join('');
+
+      let clonedBtnHtml = '';
+      if (state.clonedFundId && EA.BIG_MONEY_FUNDS && EA.BIG_MONEY_FUNDS[state.clonedFundId]) {
+        const fund = EA.BIG_MONEY_FUNDS[state.clonedFundId];
+        const active = state.pnlFocus === 'cloned' ? ' active' : '';
+        clonedBtnHtml =
+          '<div style="display:inline-flex;align-items:center;gap:0.25rem">' +
+            '<button type="button" class="chip-btn bt-sleeve-btn' + active + '" data-pnl-focus="cloned">13F: ' + escapeHtml(fund.name.split(' ')[0]) + '</button>' +
+            '<button type="button" id="bt-dismiss-cloned-btn" class="btn btn-secondary btn-sm" title="Clear 13F fund preview">×</button>' +
+          '</div>';
+      }
+
+      sleeveTabsEl.innerHTML = baseBtns + clonedBtnHtml;
     }
 
     const holdingsHost = document.getElementById('bt-holdings-list');
     if (holdingsHost) {
-      const equityRows = capped.holdings
-        .map((h, idx) => {
+      const equityRows = sleeve.holdings
+        .map((h) => {
           const eq = EQUITIES.find((e) => e.ticker === h.ticker);
-          const spotTag = eq ? ' · $' + eq.price.toFixed(2) : '';
-          return '<div class="holding-row">' +
-            '<strong class="mono">' + escapeHtml(h.ticker) + '<span style="font-weight:400;color:var(--text-muted);font-size:0.75rem">' + spotTag + '</span></strong>' +
-            '<div class="holding-controls">' +
-              '<input type="number" min="0" max="100" value="' + h.weight + '" data-holding-idx="' + idx + '" class="holding-weight-input" aria-label="Weight for ' + escapeHtml(h.ticker) + '" />' +
-              '<span class="mono">%</span>' +
-              '<button type="button" class="btn btn-secondary btn-sm remove-holding-btn" data-remove-idx="' + idx + '">Remove</button>' +
+          const up = eq ? eq.changePct >= 0 : true;
+          const spotHtml = eq
+            ? ' <span class="mono" style="font-size:0.72rem;color:var(--text-muted)">$' + eq.price.toFixed(2) + ' <span class="' + (up ? 'positive' : 'negative') + '">(' + (up ? '+' : '') + eq.changePct.toFixed(2) + '%)</span></span>'
+            : '';
+          const dollarAlloc = formatUsd((STARTING_USD * h.weight) / 100);
+          return '<div class="sleeve-row">' +
+            '<div><strong class="mono">' + escapeHtml(h.ticker) + '</strong>' + spotHtml + '</div>' +
+            '<div style="display:flex;align-items:center;gap:0.45rem">' +
+              '<span class="mono"><strong>' + h.weight.toFixed(1) + '%</strong> (' + dollarAlloc + ')</span>' +
+              '<button type="button" class="btn btn-secondary btn-sm bt-strikes-btn" data-chain-ticker="' + escapeHtml(h.ticker) + '">Strikes</button>' +
             '</div>' +
           '</div>';
         })
         .join('');
       const cashRow =
-        '<div class="holding-cash-row">' +
+        '<div class="sleeve-cash-row">' +
           '<div><strong class="mono">CASH</strong> <span style="color:var(--text-muted)">T-Bill Reserve (~4.0% APY)</span></div>' +
-          '<strong class="mono">' + capped.cashPct.toFixed(1) + '% (' + formatUsd((STARTING_USD * capped.cashPct) / 100) + ')</strong>' +
+          '<strong class="mono">' + sleeve.cashPct.toFixed(1) + '% (' + formatUsd((STARTING_USD * sleeve.cashPct) / 100) + ')</strong>' +
         '</div>';
       holdingsHost.innerHTML = equityRows + cashRow;
     }
@@ -1047,7 +1181,7 @@
     const maxStocks = state.maxStocks === 7 ? 7 : 5;
     const bt = computeBacktest();
     const greed = typeof EA.getLiveGreedData === 'function' ? EA.getLiveGreedData() : {};
-    const rebalanceDigest = computeRebalanceDigest();
+    const rebalanceDigest = computeRebalanceDigest(bt.activeHoldings, maxStocks);
     const matrixBundle = computeStrategyMatrix();
     const strategyMatrix = matrixBundle.rows.map((r) => ({
       name: r.name,
@@ -1067,6 +1201,23 @@
       topDriver: r.topDriver,
     }));
 
+    const pcrSentimentTop = typeof EA.computePcrAndSentiment === 'function'
+      ? EA.computePcrAndSentiment().slice(0, 6).map((s) => ({
+          ticker: s.ticker,
+          pcr: s.pcr,
+          compositeScore: s.compositeScore,
+          verdict: s.verdict,
+        }))
+      : [];
+
+    const recentNews = Array.isArray(state.newsArticles)
+      ? state.newsArticles.slice(0, 5).map((n) => ({
+          ticker: n.ticker,
+          sentiment: n.sentiment,
+          headline: n.headline,
+        }))
+      : [];
+
     const payloadMessages = state.chatMessages
       .filter((m) => m.role === 'user' || m.role === 'model')
       .slice(-10)
@@ -1078,7 +1229,7 @@
         price: eq.price,
         dayPct: eq.changePct,
         high: eq.high,
-        low: eq.low
+        low: eq.low,
       };
     }
 
@@ -1092,10 +1243,11 @@
             startingPortfolioUsd: STARTING_USD,
             maxStocksCap: maxStocks,
             cashPct: bt.cashPct,
+            activeStrategy: bt.sleeve.name,
             quoteFeedStatus: state.feedStatus,
             historySource: bt.historySource,
             lastSyncedAt: state.lastSyncedAt ? new Date(state.lastSyncedAt).toISOString() : null,
-            portfolio: state.holdings,
+            portfolio: bt.activeHoldings,
             horizon: state.horizon,
             benchmark: state.benchmark,
             benchmarks: BENCHMARKS,
@@ -1118,6 +1270,8 @@
             rebalanceDigest,
             strategyComparisonMatrix: strategyMatrix,
             moneyVestGreedIndex: greed,
+            pcrSentimentTop,
+            recentNews,
             selectedChainTicker: state.chainTicker,
           },
         }),
@@ -1139,23 +1293,13 @@
     }
   }
 
-  function scaleHoldingsTo(targetEquityTotal) {
-    const maxStocks = state.maxStocks === 7 ? 7 : 5;
-    const capped = enforceHoldingsCap(state.holdings, maxStocks);
-    const list = capped.holdings;
-    if (list.length === 0) return;
-    const sum = list.reduce((s, h) => s + (Number(h.weight) || 0), 0) || 1;
-    let remaining = targetEquityTotal;
-    state.holdings = list.map((h, i) => {
-      if (i === list.length - 1) {
-        return { ticker: h.ticker, weight: Math.max(0, Number(remaining.toFixed(1))) };
-      }
-      const w = Math.round(((Number(h.weight) || 0) / sum) * targetEquityTotal);
-      remaining -= w;
-      return { ticker: h.ticker, weight: w };
-    });
-    state.capNotice = '';
-    renderBacktest();
+  function scrubIdxFromPointer(hostEl, clientX, viewMeta) {
+    const svg = hostEl.querySelector('svg');
+    if (!svg || !viewMeta || !viewMeta.dates || viewMeta.dates.length === 0) return null;
+    const rect = svg.getBoundingClientRect();
+    const relX = ((clientX - rect.left) / Math.max(1, rect.width)) * viewMeta.w;
+    const clamped = Math.max(0, Math.min(1, (relX - viewMeta.padL) / Math.max(1, viewMeta.plotW)));
+    return Math.round(clamped * Math.max(0, viewMeta.dates.length - 1));
   }
 
   function wireStrategyEvents() {
@@ -1170,38 +1314,18 @@
       btn.addEventListener('click', () => {
         const nextCap = Number(btn.getAttribute('data-bt-cap')) === 7 ? 7 : 5;
         state.maxStocks = nextCap;
-        const capped = enforceHoldingsCap(state.holdings, nextCap);
-        state.holdings = capped.holdings;
-        state.capNotice =
-          capped.trimmedTickers.length > 0
-            ? 'Trimmed ' + capped.trimmedTickers.join(', ') + ' to fit Max ' + nextCap + ' stocks + Cash.'
-            : '';
+        state.matrixHoverIdx = null;
+        state.pnlHoverIdx = null;
         renderBacktest();
       });
     });
-
-    const btCapNotice = document.getElementById('bt-cap-notice');
-    if (btCapNotice) {
-      btCapNotice.addEventListener('click', (e) => {
-        if (e.target.closest('#bt-dismiss-cap')) {
-          state.capNotice = '';
-          renderBacktestMetricsAndDigest();
-        }
-      });
-    }
-
-    const editWeightsBtn = document.getElementById('bt-edit-weights-btn');
-    if (editWeightsBtn) {
-      editWeightsBtn.addEventListener('click', () => {
-        switchBacktestSubTab('pnl');
-      });
-    }
 
     document.querySelectorAll('.bt-matrix-range-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.bt-matrix-range-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         state.matrixRange = btn.getAttribute('data-matrix-range') || '3Y';
+        state.matrixHoverIdx = null;
         renderBacktestMetricsAndDigest();
       });
     });
@@ -1211,6 +1335,7 @@
         document.querySelectorAll('.bt-horizon-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         state.horizon = btn.getAttribute('data-horizon') || 'YTD';
+        state.pnlHoverIdx = null;
         renderBacktestMetricsAndDigest();
       });
     });
@@ -1219,111 +1344,107 @@
     if (btBench) {
       btBench.addEventListener('change', (e) => {
         state.benchmark = e.target.value;
+        state.pnlHoverIdx = null;
         renderBacktestMetricsAndDigest();
       });
     }
 
-    const addSelect = document.getElementById('bt-add-ticker');
-    if (addSelect) {
-      addSelect.addEventListener('change', () => {
-        renderBacktest();
-      });
-    }
-
-    const btHoldings = document.getElementById('bt-holdings-list');
-    if (btHoldings) {
-      btHoldings.addEventListener('input', (e) => {
-        const input = e.target.closest('[data-holding-idx]');
-        if (!input) return;
-        const idx = Number(input.getAttribute('data-holding-idx'));
-        if (state.holdings[idx]) {
-          state.holdings[idx].weight = Math.max(0, Math.min(100, Number(input.value) || 0));
-          const maxStocks = state.maxStocks === 7 ? 7 : 5;
-          const capped = enforceHoldingsCap(state.holdings, maxStocks);
-          state.holdings = capped.holdings;
-          renderBacktestMetricsAndDigest();
-        }
-      });
-
-      btHoldings.addEventListener('click', (e) => {
-        const rm = e.target.closest('[data-remove-idx]');
-        if (!rm) return;
-        const idx = Number(rm.getAttribute('data-remove-idx'));
-        state.holdings.splice(idx, 1);
-        state.capNotice = '';
-        renderBacktest();
-      });
-    }
-
-    const btAddBtn = document.getElementById('bt-add-btn');
-    if (btAddBtn) {
-      btAddBtn.addEventListener('click', () => {
-        const maxStocks = state.maxStocks === 7 ? 7 : 5;
-        const sel = document.getElementById('bt-add-ticker');
-        const wt = document.getElementById('bt-add-weight');
-        const ticker = sel ? sel.value : 'NVDA';
-        const weight = Math.max(1, Math.min(100, Number(wt ? wt.value : 10) || 10));
-        const existing = state.holdings.find((h) => h.ticker === ticker);
-        if (existing) {
-          existing.weight = Math.min(100, existing.weight + weight);
-        } else if (state.holdings.length >= maxStocks) {
-          state.capNotice = 'Portfolio capped at Max ' + maxStocks + ' stocks + Cash. Remove a stock or switch to Max 7.';
+    const sleeveTabsEl = document.getElementById('bt-sleeve-tabs');
+    if (sleeveTabsEl) {
+      sleeveTabsEl.addEventListener('click', (e) => {
+        if (e.target.closest('#bt-dismiss-cloned-btn')) {
+          state.clonedFundId = null;
+          if (state.pnlFocus === 'cloned') state.pnlFocus = 'cap';
+          state.pnlHoverIdx = null;
           renderBacktest();
           return;
-        } else {
-          state.holdings.push({ ticker, weight });
         }
-        state.holdings = enforceHoldingsCap(state.holdings, maxStocks).holdings;
-        state.capNotice = '';
+        const focusBtn = e.target.closest('[data-pnl-focus]');
+        if (!focusBtn) return;
+        state.pnlFocus = focusBtn.getAttribute('data-pnl-focus') || 'cap';
+        state.pnlHoverIdx = null;
         renderBacktest();
       });
     }
 
-    const btScale90Btn = document.getElementById('bt-scale-90-btn');
-    if (btScale90Btn) {
-      btScale90Btn.addEventListener('click', () => scaleHoldingsTo(90));
-    }
-
-    const btNormBtn = document.getElementById('bt-normalize-btn');
-    if (btNormBtn) {
-      btNormBtn.addEventListener('click', () => scaleHoldingsTo(100));
-    }
-
-    const applyRebalBtn = document.getElementById('bt-apply-rebalance-btn');
-    if (applyRebalBtn) {
-      applyRebalBtn.addEventListener('click', () => {
-        const digest = computeRebalanceDigest();
-        state.holdings = digest.items.map((item) => ({
-          ticker: item.ticker,
-          weight: item.targetPct,
-        }));
-        state.capNotice = '';
-        renderBacktest();
-      });
-    }
-
-    const askRebalBtn = document.getElementById('bt-ask-rebalance-btn');
-    if (askRebalBtn) {
-      askRebalBtn.addEventListener('click', () => {
-        void sendGeminiQuestion(
-          'Review my Rebalance Digest, Cash reserve, and Max Drawdown drivers. Should I trim or add right now, and which option strikes complement this rebalance?'
-        );
+    const holdingsHost = document.getElementById('bt-holdings-list');
+    if (holdingsHost) {
+      holdingsHost.addEventListener('click', (e) => {
+        const strikeBtn = e.target.closest('.bt-strikes-btn');
+        if (!strikeBtn) return;
+        const sym = strikeBtn.getAttribute('data-chain-ticker') || 'NVDA';
+        if (typeof EA.openStrikeDrawer === 'function') EA.openStrikeDrawer(sym);
       });
     }
 
     const matrixBody = document.getElementById('bt-matrix-body');
     if (matrixBody) {
       matrixBody.addEventListener('click', (e) => {
-        const btn = e.target.closest('.load-strategy-btn');
-        if (!btn) return;
-        const id = btn.getAttribute('data-strategy-id');
-        const matrixBundle = computeStrategyMatrix();
-        const preset = matrixBundle.rows.find((p) => p.id === id);
-        if (!preset) return;
-        state.holdings = preset.holdings.map((h) => ({ ticker: h.ticker, weight: Number(h.weight.toFixed(1)) }));
-        state.capNotice = '';
+        const row = e.target.closest('[data-strategy-id]');
+        if (!row) return;
+        const id = row.getAttribute('data-strategy-id');
+        if (!id) return;
+        state.pnlFocus = id;
+        state.pnlHoverIdx = null;
         switchBacktestSubTab('pnl');
         renderBacktest();
+      });
+    }
+
+    const matrixChartHost = document.getElementById('bt-matrix-chart-host');
+    if (matrixChartHost) {
+      matrixChartHost.addEventListener('mousemove', (e) => {
+        const idx = scrubIdxFromPointer(matrixChartHost, e.clientX, lastMatrixView);
+        if (idx !== null) {
+          state.matrixHoverIdx = idx;
+          updateMatrixReadoutAndCrosshair(idx);
+        }
+      });
+      matrixChartHost.addEventListener('touchmove', (e) => {
+        if (!e.touches || !e.touches[0]) return;
+        const idx = scrubIdxFromPointer(matrixChartHost, e.touches[0].clientX, lastMatrixView);
+        if (idx !== null) {
+          state.matrixHoverIdx = idx;
+          updateMatrixReadoutAndCrosshair(idx);
+        }
+      }, { passive: true });
+      matrixChartHost.addEventListener('mouseleave', () => {
+        state.matrixHoverIdx = null;
+        updateMatrixReadoutAndCrosshair(null);
+      });
+    }
+
+    const pnlChartHost = document.getElementById('bt-chart-host');
+    if (pnlChartHost) {
+      pnlChartHost.addEventListener('mousemove', (e) => {
+        const idx = scrubIdxFromPointer(pnlChartHost, e.clientX, lastPnlView);
+        if (idx !== null) {
+          state.pnlHoverIdx = idx;
+          updatePnlReadoutAndCrosshair(idx);
+        }
+      });
+      pnlChartHost.addEventListener('touchmove', (e) => {
+        if (!e.touches || !e.touches[0]) return;
+        const idx = scrubIdxFromPointer(pnlChartHost, e.touches[0].clientX, lastPnlView);
+        if (idx !== null) {
+          state.pnlHoverIdx = idx;
+          updatePnlReadoutAndCrosshair(idx);
+        }
+      }, { passive: true });
+      pnlChartHost.addEventListener('mouseleave', () => {
+        state.pnlHoverIdx = null;
+        updatePnlReadoutAndCrosshair(null);
+      });
+    }
+
+    const askRebalBtn = document.getElementById('bt-ask-rebalance-btn');
+    if (askRebalBtn) {
+      askRebalBtn.addEventListener('click', () => {
+        const maxStocks = state.maxStocks === 7 ? 7 : 5;
+        const sleeve = getActiveSleeve(resolveEffectiveHistory(), maxStocks);
+        void sendGeminiQuestion(
+          'Review ' + sleeve.name + ' Rebalance Digest risk-parity bands, Max Drawdown causes, and highlight which stocks to trim or add.'
+        );
       });
     }
 
