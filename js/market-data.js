@@ -11,6 +11,7 @@
     CACHE_KEY: 'equity_ascending_quote_cache_v1',
     HISTORY_CACHE_KEY: 'equity_ascending_history_cache_v1',
     NEWS_CACHE_KEY: 'equity_ascending_news_cache_v1',
+    FINNHUB_SESSION_KEY: 'equity_ascending_finnhub_session_v1',
     FINNHUB_TOKEN_KEY: 'equity_ascending_finnhub_token_v1',
   };
 
@@ -262,6 +263,30 @@
     }
   }
 
+  function readSessionStorage(key) {
+    try {
+      return window.sessionStorage ? window.sessionStorage.getItem(key) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeSessionStorage(key, value) {
+    try {
+      if (window.sessionStorage) window.sessionStorage.setItem(key, value);
+    } catch {
+      // Ignore session storage errors inside sandboxed iframes
+    }
+  }
+
+  function removeSessionStorage(key) {
+    try {
+      if (window.sessionStorage) window.sessionStorage.removeItem(key);
+    } catch {
+      // Ignore session storage errors
+    }
+  }
+
   const state = {
     activeTab: 'markets',
     viewMode: 'mobile',
@@ -451,6 +476,9 @@
   EA.readStorage = readStorage;
   EA.writeStorage = writeStorage;
   EA.removeStorage = removeStorage;
+  EA.readSessionStorage = readSessionStorage;
+  EA.writeSessionStorage = writeSessionStorage;
+  EA.removeSessionStorage = removeSessionStorage;
   EA.isEmbeddedPreview = isEmbeddedPreview;
   EA.isStandaloneStaticHost = isStandaloneStaticHost;
   EA.resolveApiUrl = resolveApiUrl;

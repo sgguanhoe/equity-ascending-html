@@ -16,6 +16,9 @@
   let finnhubCooldownUntil = 0;
   let finnhubKeyRejected = false;
   let keyPopoverOpen = false;
+  let keyRevealed = false;
+  let keyStatusMessage = '';
+  let sessionMemoryToken = '';
   let refreshTimerId = null;
   let quietRetryTimerId = null;
   let activeRequestSeq = 0;
@@ -25,17 +28,42 @@
   }
 
   function getSavedFinnhubToken() {
-    const raw = EA.readStorage(CONFIG.FINNHUB_TOKEN_KEY);
-    return isValidTokenFormat(raw) ? raw.trim() : '';
+    if (isValidTokenFormat(sessionMemoryToken)) return sessionMemoryToken.trim();
+    const sessionRaw = typeof EA.readSessionStorage === 'function' ? EA.readSessionStorage(CONFIG.FINNHUB_SESSION_KEY) : null;
+    if (isValidTokenFormat(sessionRaw)) {
+      sessionMemoryToken = sessionRaw.trim();
+      return sessionMemoryToken;
+    }
+    const localRaw = EA.readStorage(CONFIG.FINNHUB_TOKEN_KEY);
+    if (isValidTokenFormat(localRaw)) {
+      sessionMemoryToken = localRaw.trim();
+      if (typeof EA.writeSessionStorage === 'function') {
+        EA.writeSessionStorage(CONFIG.FINNHUB_SESSION_KEY, sessionMemoryToken);
+      }
+      return sessionMemoryToken;
+    }
+    return '';
   }
 
-  function setSavedFinnhubToken(token) {
+  function setSavedFinnhubToken(token, persistAcrossRestarts) {
     const clean = typeof token === 'string' ? token.trim() : '';
     finnhubKeyRejected = false;
     finnhubCooldownUntil = 0;
     if (isValidTokenFormat(clean)) {
-      EA.writeStorage(CONFIG.FINNHUB_TOKEN_KEY, clean);
+      sessionMemoryToken = clean;
+      if (typeof EA.writeSessionStorage === 'function') {
+        EA.writeSessionStorage(CONFIG.FINNHUB_SESSION_KEY, clean);
+      }
+      if (persistAcrossRestarts) {
+        EA.writeStorage(CONFIG.FINNHUB_TOKEN_KEY, clean);
+      } else {
+        EA.removeStorage(CONFIG.FINNHUB_TOKEN_KEY);
+      }
       return clean;
+    }
+    sessionMemoryToken = '';
+    if (typeof EA.removeSessionStorage === 'function') {
+      EA.removeSessionStorage(CONFIG.FINNHUB_SESSION_KEY);
     }
     EA.removeStorage(CONFIG.FINNHUB_TOKEN_KEY);
     return '';
@@ -48,7 +76,7 @@
       const params = new URLSearchParams(rawHash.replace(/^#/, ''));
       const candidate = (params.get('finnhub_key') || '').trim();
       if (isValidTokenFormat(candidate)) {
-        setSavedFinnhubToken(candidate);
+        setSavedFinnhubToken(candidate, true);
         params.delete('finnhub_key');
         const nextHash = params.toString();
         const nextUrl = window.location.pathname + window.location.search + (nextHash ? '#' + nextHash : '');
@@ -80,48 +108,88 @@
     }, FINNHUB_DIRECT.QUIET_RETRY_MS);
   }
 
-  function renderStandaloneKeyControl(forceFullRender) {
-    const slot = document.getElementById('standalone-key-slot');
-    if (!slot) return;
-    if (!EA.isStandaloneStaticHost()) {
-      slot.innerHTML = '';
-      return;
-    }
-
-    const token = getSavedFinnhubToken();
-    const hasToken = Boolean(token);
-    const btnLabel = hasToken ? (finnhubKeyRejected ? 'Fix Key' : 'Finnhub ✓') : 'Finnhub Key';
-
-    // Never clobber the form/input while user is actively typing inside an open popover
-    const existingPopover = document.getElementById('standalone-key-popover');
-    if (!forceFullRender && keyPopoverOpen && existingPopover) {
-      const existingToggle = document.getElementById('standalone-key-toggle');
-      if (existingToggle) existingToggle.textContent = btnLabel;
-      return;
-    }
-
-    const maskValue = hasToken ? token : '';
-
+  function ensureStandaloneKeyDom(slot) {
+    if (document.getElementById('standalone-key-popover')) return;
     slot.innerHTML =
-      '<button id="standalone-key-toggle" class="btn btn-secondary btn-sm" type="button">' + escapeHtml(btnLabel) + '</button>' +
-      '<div id="standalone-key-popover" class="standalone-key-popover"' + (keyPopoverOpen ? '' : ' hidden') + '>' +
-        '<div class="standalone-key-popover-head">Live Finnhub Key (Browser Only)</div>' +
-        '<p class="standalone-key-popover-sub">Stored only in your browser so GitHub Pages pulls directly from Finnhub first, then Yahoo/AI Studio backup.</p>' +
+      '<button id="standalone-key-toggle" class="btn btn-secondary btn-sm" type="button" aria-expanded="false">Finnhub Key</button>' +
+      '<div id="standalone-key-popover" class="standalone-key-popover" hidden>' +
+        '<div class="standalone-key-popover-head">Live Finnhub Key (Session Cache)</div>' +
+        '<p class="standalone-key-popover-sub">Saved temporarily for this browser session so you never need to rekey it while checking prices.</p>' +
         '<form id="standalone-key-form" class="standalone-key-form">' +
-          '<input id="standalone-key-input" class="input mono" type="password" autocomplete="off" placeholder="Paste Finnhub API key..." value="' + escapeHtml(maskValue) + '" aria-label="Finnhub API key" />' +
+          '<div class="standalone-key-input-row">' +
+            '<input id="standalone-key-input" class="input mono" type="password" autocomplete="off" spellcheck="false" placeholder="Paste Finnhub API key..." aria-label="Finnhub API key" />' +
+            '<button id="standalone-key-eye" class="btn btn-secondary btn-sm" type="button">Show</button>' +
+          '</div>' +
+          '<label class="standalone-key-remember">' +
+            '<input id="standalone-key-remember" type="checkbox" />' +
+            '<span>Also remember after closing tab</span>' +
+          '</label>' +
           '<div class="standalone-key-actions">' +
-            '<button class="btn btn-primary btn-sm" type="submit">Save &amp; Sync</button>' +
-            (hasToken ? '<button id="standalone-key-clear" class="btn btn-secondary btn-sm" type="button">Clear</button>' : '') +
+            '<button id="standalone-key-save" class="btn btn-primary btn-sm" type="submit">Save &amp; Sync</button>' +
+            '<button id="standalone-key-clear" class="btn btn-secondary btn-sm" type="button" hidden>Clear</button>' +
             '<button id="standalone-key-close" class="btn btn-secondary btn-sm" type="button">Close</button>' +
           '</div>' +
         '</form>' +
         '<div class="standalone-key-share">' +
-          (hasToken ? '<button id="standalone-key-copy-link" class="btn btn-secondary btn-sm" type="button">Copy Auto-Load Bookmark Link</button>' : '') +
-          '<span id="standalone-key-share-msg" class="standalone-key-status">' +
-            (hasToken ? 'Bookmark this private link so you never re-enter your key.' : 'Or open once with #finnhub_key=YOUR_KEY in the URL.') +
-          '</span>' +
+          '<button id="standalone-key-copy-link" class="btn btn-secondary btn-sm" type="button" hidden>Copy Auto-Load Bookmark Link</button>' +
+          '<span id="standalone-key-share-msg" class="standalone-key-status"></span>' +
         '</div>' +
       '</div>';
+  }
+
+  function renderStandaloneKeyControl(syncInputVal) {
+    const slot = document.getElementById('standalone-key-slot');
+    if (!slot) return;
+    if (!EA.isStandaloneStaticHost()) {
+      slot.innerHTML = '';
+      keyPopoverOpen = false;
+      return;
+    }
+
+    ensureStandaloneKeyDom(slot);
+
+    const token = getSavedFinnhubToken();
+    const hasToken = Boolean(token);
+    const hasPersistent = Boolean(EA.readStorage(CONFIG.FINNHUB_TOKEN_KEY));
+    const btnLabel = hasToken ? (finnhubKeyRejected ? 'Fix Key' : 'Finnhub ✓') : 'Finnhub Key';
+
+    const toggleBtn = document.getElementById('standalone-key-toggle');
+    const popover = document.getElementById('standalone-key-popover');
+    const inputEl = document.getElementById('standalone-key-input');
+    const eyeBtn = document.getElementById('standalone-key-eye');
+    const rememberCb = document.getElementById('standalone-key-remember');
+    const clearBtn = document.getElementById('standalone-key-clear');
+    const copyBtn = document.getElementById('standalone-key-copy-link');
+    const msgEl = document.getElementById('standalone-key-share-msg');
+
+    if (toggleBtn) {
+      toggleBtn.textContent = btnLabel;
+      toggleBtn.setAttribute('aria-expanded', keyPopoverOpen ? 'true' : 'false');
+    }
+    if (popover) popover.hidden = !keyPopoverOpen;
+    if (inputEl) {
+      inputEl.type = keyRevealed ? 'text' : 'password';
+      if (syncInputVal && document.activeElement !== inputEl) {
+        inputEl.value = token;
+      }
+    }
+    if (eyeBtn) eyeBtn.textContent = keyRevealed ? 'Hide' : 'Show';
+    if (rememberCb && !keyPopoverOpen) rememberCb.checked = hasPersistent;
+    if (clearBtn) clearBtn.hidden = !hasToken;
+    if (copyBtn) copyBtn.hidden = !hasToken;
+    if (msgEl) {
+      if (keyStatusMessage) {
+        msgEl.textContent = keyStatusMessage;
+      } else if (finnhubKeyRejected) {
+        msgEl.textContent = 'Finnhub rejected this key — paste a valid key and click Save & Sync.';
+      } else if (hasToken) {
+        msgEl.textContent = hasPersistent
+          ? 'Active for this session & remembered on this device.'
+          : 'Active in temporary session cache — no rekeying needed during this session.';
+      } else {
+        msgEl.textContent = 'Paste once to cache for your session, or open with #finnhub_key=YOUR_KEY.';
+      }
+    }
   }
 
   function updateSyncStatusUi() {
@@ -134,7 +202,8 @@
       btn.textContent = state.isRefreshing ? 'Syncing…' : 'Refresh';
     }
     if (el) {
-      el.className = 'sync-state ' + (state.feedStatus === 'live' ? 'live' : state.feedStatus === 'cached' ? 'cached' : '');
+      const clickable = EA.isStandaloneStaticHost() && state.syncNotice.indexOf('Finnhub') !== -1;
+      el.className = 'sync-state ' + (state.feedStatus === 'live' ? 'live' : state.feedStatus === 'cached' ? 'cached' : '') + (clickable ? ' is-clickable' : '');
       el.textContent = state.syncNotice;
     }
     renderStandaloneKeyControl(false);
@@ -525,30 +594,55 @@
     }
   }
 
+  function openKeyPopover() {
+    if (!EA.isStandaloneStaticHost()) return;
+    keyPopoverOpen = true;
+    keyStatusMessage = '';
+    renderStandaloneKeyControl(true);
+    const inp = document.getElementById('standalone-key-input');
+    if (inp && typeof inp.focus === 'function') {
+      inp.focus();
+      if (typeof inp.select === 'function') inp.select();
+    }
+  }
+
   function wireStandaloneKeyControl() {
     const slot = document.getElementById('standalone-key-slot');
-    if (!slot) return;
+    if (!slot || slot.dataset.eaKeyWired === '1') return;
+    slot.dataset.eaKeyWired = '1';
     renderStandaloneKeyControl(true);
 
     slot.addEventListener('click', (e) => {
+      e.stopPropagation();
       const toggle = e.target.closest('#standalone-key-toggle');
       if (toggle) {
         keyPopoverOpen = !keyPopoverOpen;
-        renderStandaloneKeyControl(true);
+        keyStatusMessage = '';
+        renderStandaloneKeyControl(keyPopoverOpen);
         if (keyPopoverOpen) {
           const inp = document.getElementById('standalone-key-input');
           if (inp && typeof inp.focus === 'function') inp.focus();
         }
         return;
       }
+      if (e.target.closest('#standalone-key-eye')) {
+        keyRevealed = !keyRevealed;
+        renderStandaloneKeyControl(false);
+        const inp = document.getElementById('standalone-key-input');
+        if (inp && typeof inp.focus === 'function') inp.focus();
+        return;
+      }
       if (e.target.closest('#standalone-key-close')) {
         keyPopoverOpen = false;
-        renderStandaloneKeyControl(true);
+        keyStatusMessage = '';
+        renderStandaloneKeyControl(false);
         return;
       }
       if (e.target.closest('#standalone-key-clear')) {
-        setSavedFinnhubToken('');
+        setSavedFinnhubToken('', false);
+        keyRevealed = false;
         keyPopoverOpen = false;
+        keyStatusMessage = '';
         renderStandaloneKeyControl(true);
         void fetchLiveQuotes(true);
         return;
@@ -557,15 +651,17 @@
         const token = getSavedFinnhubToken();
         if (!token) return;
         const shareUrl = window.location.origin + window.location.pathname + '#finnhub_key=' + encodeURIComponent(token);
-        const msgEl = document.getElementById('standalone-key-share-msg');
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           navigator.clipboard.writeText(shareUrl).then(() => {
-            if (msgEl) msgEl.textContent = 'Copied! Bookmark that URL for instant zero-prompt sync.';
+            keyStatusMessage = 'Copied! Bookmark that URL for instant zero-prompt sync.';
+            renderStandaloneKeyControl(false);
           }).catch(() => {
-            if (msgEl) msgEl.textContent = 'Copy blocked — copy URL after adding #finnhub_key=.';
+            keyStatusMessage = 'Copy blocked — copy URL after adding #finnhub_key=.';
+            renderStandaloneKeyControl(false);
           });
-        } else if (msgEl) {
-          msgEl.textContent = 'Bookmark URL ready in address bar.';
+        } else {
+          keyStatusMessage = 'Add #finnhub_key=... to bookmark URL.';
+          renderStandaloneKeyControl(false);
         }
       }
     });
@@ -573,24 +669,48 @@
     slot.addEventListener('submit', (e) => {
       if (e.target && e.target.id === 'standalone-key-form') {
         e.preventDefault();
+        e.stopPropagation();
         const input = document.getElementById('standalone-key-input');
+        const rememberCb = document.getElementById('standalone-key-remember');
         const nextToken = input ? input.value.trim() : '';
+        const persistDevice = Boolean(rememberCb && rememberCb.checked);
         if (!isValidTokenFormat(nextToken)) {
-          const msgEl = document.getElementById('standalone-key-share-msg');
-          if (msgEl) msgEl.textContent = 'Enter a valid Finnhub API key (8+ alphanumeric characters).';
+          keyStatusMessage = 'Enter a valid Finnhub API key (8+ alphanumeric characters).';
+          renderStandaloneKeyControl(false);
           return;
         }
-        setSavedFinnhubToken(nextToken);
+        setSavedFinnhubToken(nextToken, persistDevice);
         keyPopoverOpen = false;
+        keyStatusMessage = '';
         renderStandaloneKeyControl(true);
         void fetchLiveQuotes(true);
       }
     });
 
+    const syncStatusEl = document.getElementById('live-sync-status');
+    if (syncStatusEl) {
+      syncStatusEl.addEventListener('click', (e) => {
+        if (EA.isStandaloneStaticHost() && syncStatusEl.classList.contains('is-clickable')) {
+          e.stopPropagation();
+          openKeyPopover();
+        }
+      });
+    }
+
     document.addEventListener('click', (e) => {
-      if (keyPopoverOpen && !slot.contains(e.target)) {
+      if (!keyPopoverOpen) return;
+      const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+      if (slot.contains(e.target) || path.includes(slot)) return;
+      keyPopoverOpen = false;
+      keyStatusMessage = '';
+      renderStandaloneKeyControl(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && keyPopoverOpen) {
         keyPopoverOpen = false;
-        renderStandaloneKeyControl(true);
+        keyStatusMessage = '';
+        renderStandaloneKeyControl(false);
       }
     });
   }
