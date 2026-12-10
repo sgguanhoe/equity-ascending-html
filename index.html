@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=1s8uot4" />
   </head>
   <body>
     <div class="app-shell">
@@ -23,7 +23,9 @@
         </nav>
 
         <div class="topbar-actions">
-          <div id="standalone-key-slot" class="standalone-key-slot"></div>
+          <div id="standalone-key-slot" class="standalone-key-slot">
+            <button id="standalone-key-toggle" class="btn btn-secondary btn-sm" type="button" aria-expanded="false" aria-controls="standalone-key-panel" hidden>Finnhub Key</button>
+          </div>
           <button id="view-mode-toggle" class="btn btn-secondary btn-sm" type="button">PC Mode</button>
           <button id="theme-toggle" class="btn btn-secondary btn-sm" type="button">
             Dark
@@ -33,18 +35,58 @@
 
       <main id="top" class="main-content">
         <div class="live-sync-bar" aria-live="polite">
-          <div class="sync-meta">
-            <span id="live-sync-status" class="sync-state">Syncing live market quotes…</span>
+          <div class="sync-top-row">
+            <div class="sync-meta">
+              <span id="live-sync-status" class="sync-state">Syncing live market quotes…</span>
+            </div>
+            <div class="sync-controls">
+              <button id="banner-key-toggle" class="btn btn-secondary btn-sm" type="button" aria-expanded="false" aria-controls="standalone-key-panel" hidden>Enter Finnhub Key</button>
+              <label for="refresh-interval" class="sync-label">Auto</label>
+              <select id="refresh-interval" class="select sync-select" aria-label="Auto refresh interval">
+                <option value="15">15s</option>
+                <option value="20" selected>20s</option>
+                <option value="30">30s</option>
+                <option value="0">Off</option>
+              </select>
+              <button id="manual-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+            </div>
           </div>
-          <div class="sync-controls">
-            <label for="refresh-interval" class="sync-label">Auto</label>
-            <select id="refresh-interval" class="select sync-select" aria-label="Auto refresh interval">
-              <option value="15">15s</option>
-              <option value="20" selected>20s</option>
-              <option value="30">30s</option>
-              <option value="0">Off</option>
-            </select>
-            <button id="manual-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+
+          <div id="standalone-key-panel" class="sync-key-panel" hidden>
+            <div class="sync-key-panel-head">
+              <div>
+                <div class="sync-key-title">Live Market Connection — Session Key &amp; AI Studio Proxy</div>
+                <p class="sync-key-sub">Paste your Finnhub key once for this browser session (no re-entry needed while browsing), or connect a published AI Studio proxy URL.</p>
+              </div>
+              <button id="standalone-key-close" class="btn btn-secondary btn-sm" type="button">Hide</button>
+            </div>
+
+            <form id="standalone-key-form" class="sync-key-form">
+              <div class="sync-key-row">
+                <input id="standalone-key-input" class="input mono" type="password" autocomplete="off" spellcheck="false" placeholder="Paste Finnhub API key..." aria-label="Finnhub API key" />
+                <button id="standalone-key-eye" class="btn btn-secondary btn-sm" type="button">Show</button>
+                <button id="standalone-key-save" class="btn btn-primary btn-sm" type="submit">Save &amp; Sync</button>
+                <button id="standalone-key-clear" class="btn btn-secondary btn-sm" type="button" hidden>Clear</button>
+              </div>
+              <div class="sync-key-options">
+                <label class="standalone-key-remember">
+                  <input id="standalone-key-remember" type="checkbox" />
+                  <span>Also remember on this device after closing tab</span>
+                </label>
+                <button id="standalone-key-copy-link" class="btn btn-secondary btn-sm" type="button" hidden>Copy Auto-Load Bookmark Link</button>
+              </div>
+            </form>
+
+            <div class="sync-proxy-row">
+              <label for="standalone-proxy-input" class="sync-proxy-label">AI Studio Proxy URL (fallback for quotes, news &amp; advisor)</label>
+              <div class="sync-key-row">
+                <input id="standalone-proxy-input" class="input mono" type="url" autocomplete="off" spellcheck="false" placeholder="https://ais-pre-...run.app" aria-label="AI Studio Proxy URL" />
+                <button id="standalone-proxy-save" class="btn btn-secondary btn-sm" type="button">Save &amp; Test Proxy</button>
+                <button id="standalone-proxy-reset" class="btn btn-secondary btn-sm" type="button">Reset</button>
+              </div>
+            </div>
+
+            <div id="standalone-key-share-msg" class="standalone-key-status"></div>
           </div>
         </div>
 
@@ -641,12 +683,12 @@
     </div>
 
     <!-- Ordered Modular Scripts for Easy Debugging -->
-    <script src="js/market-data.js" defer></script>
-    <script src="js/price-feed.js" defer></script>
-    <script src="js/markets-tab.js" defer></script>
-    <script src="js/bigmoney-tab.js" defer></script>
-    <script src="js/options-tab.js" defer></script>
-    <script src="js/strategy-tab.js" defer></script>
-    <script src="js/pulse-tab.js" defer></script>
+    <script src="js/market-data.js?v=1s8uot4" defer></script>
+    <script src="js/price-feed.js?v=1s8uot4" defer></script>
+    <script src="js/markets-tab.js?v=1s8uot4" defer></script>
+    <script src="js/bigmoney-tab.js?v=1s8uot4" defer></script>
+    <script src="js/options-tab.js?v=1s8uot4" defer></script>
+    <script src="js/strategy-tab.js?v=1s8uot4" defer></script>
+    <script src="js/pulse-tab.js?v=1s8uot4" defer></script>
   </body>
 </html>

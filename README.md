@@ -11,7 +11,7 @@ Each of the **4 core tabs** (`Markets`, `Big Money`, `Options`, `Backtest`) and 
 - `index.html` — Responsive 4-tab shell with desktop header navigation, ergonomic 4-button mobile bottom bar, and slide-over **Strike Drawer**
 - `styles.css` — Mobile-overflow-safe Light/Dark stylesheet with `tabular-nums` monospace alignment
 - `js/market-data.js` — Baseline equities (15 stocks), ETF benchmarks, Big Money 6 trackers, sweeps, dark pool ledger, market news wire, and shared `window.EquityAscending` state + proxy URL helpers
-- `js/price-feed.js` — **Dedicated Price, History & News Collection module**: On GitHub Pages, pulls **1. Finnhub Direct** using your browser-saved key (`Connect Finnhub Key` or `#finnhub_key=` bookmark link), falls back to **2. AI Studio Server Proxy** (`/api/market/quotes`, `/api/market/history`, `/api/market/news`), and retries quietly on transient hiccups
+- `js/price-feed.js` — **Dedicated Price, History & News Collection module**: On GitHub Pages, pulls **1. Finnhub Direct** using your session/device-cached key from the inline sync banner (or `#finnhub_key=` bookmark link), falls back to **2. AI Studio Server Proxy** (`/api/market/quotes`, `/api/market/history`, `/api/market/news`), and retries quietly on transient hiccups
 - `js/markets-tab.js` — **Markets** tab: Benchmarks Strip, MoneyVest Greed Index, Market-Cap Treemap Heatmap, Interactive Stock Price Chart (`1D`/`1W`/`1M`/`3M`/`1Y`/`3Y` crosshair scrubbing), and Watchlist with **Watchlist Tape** + **PCR & 4-Pillar Sentiment (`-5` to `+5`)** sub-tabs
 - `js/bigmoney-tab.js` — **Big Money** tab: **Trackers (6)** (Pelosi, Coatue, Duquesne, Berkshire, Tiger Global, Bridgewater + `Backtest <Fund>`), **Dark Pool** institutional block ledger, and **News** catalyst wire (`All`/`Macro`/`Semis`/`Company`/`13F & Policy`)
 - `js/options-tab.js` — **Options** tab & **Strike Drawer**: **All Tracked Stocks (15)** 1D vs 1W Cumulative Flow & Acceleration/Deceleration Matrix, **Live Whale Prints & Sweeps**, and slide-over Spot-Centered Option Chain Ladder
@@ -38,7 +38,7 @@ Each of the **4 core tabs** (`Markets`, `Big Money`, `Options`, `Backtest`) and 
 ### Finnhub Direct -> Yahoo Backup -> AI Studio Server Proxy Cascade
 
 1. **AI Studio Live Sync Proxy (`DEFAULT_API_BASE`)**: Every exported bundle pre-configures your AI Studio backend URL inside `js/market-data.js` so GitHub Pages immediately receives live Yahoo/Finnhub quotes, 3-year weekly candles, live market news, and Gemini AI replies without committing any private keys to GitHub.
-2. **Optional Browser Finnhub Direct Key**: Click **Connect Finnhub Key** in the top bar on GitHub Pages to store your personal Finnhub token strictly inside browser `localStorage` (or export a private `#finnhub_key=...` auto-load bookmark link) for direct Finnhub polling ahead of the proxy.
+2. **Inline Banner Finnhub Key & Proxy Override**: Use the top sync banner (or click **Finnhub Key**) on GitHub Pages to paste your Finnhub token once for the current browser session (with optional device persistence and private `#finnhub_key=...` bookmark export), or edit and test your AI Studio proxy URL directly.
 3. **Quiet Retries**: Temporary network hiccups retain cached quotes cleanly (`Cached (<time>) · Reconnecting quietly…`) and retry in the background.
 
 ### AI Studio Server Environment Variables (`.env.example`)

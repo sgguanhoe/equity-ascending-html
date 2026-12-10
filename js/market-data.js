@@ -13,6 +13,7 @@
     NEWS_CACHE_KEY: 'equity_ascending_news_cache_v1',
     FINNHUB_SESSION_KEY: 'equity_ascending_finnhub_session_v1',
     FINNHUB_TOKEN_KEY: 'equity_ascending_finnhub_token_v1',
+    PROXY_URL_KEY: 'equity_ascending_proxy_url_v1',
   };
 
   const EQUITIES = [
@@ -409,11 +410,29 @@
     });
   }
 
+  function getEffectiveProxyBaseUrl() {
+    const stored = readStorage(CONFIG.PROXY_URL_KEY);
+    if (stored && /^https?:\/\//i.test(stored.trim())) {
+      return stored.trim().replace(/\/+$/, '');
+    }
+    return CONFIG.DEFAULT_API_BASE.replace(/\/+$/, '');
+  }
+
+  function setSavedProxyBaseUrl(url) {
+    const clean = typeof url === 'string' ? url.trim().replace(/\/+$/, '') : '';
+    if (clean && /^https?:\/\//i.test(clean)) {
+      writeStorage(CONFIG.PROXY_URL_KEY, clean);
+      return clean;
+    }
+    removeStorage(CONFIG.PROXY_URL_KEY);
+    return CONFIG.DEFAULT_API_BASE.replace(/\/+$/, '');
+  }
+
   function resolveApiUrl(path) {
     if (!isStandaloneStaticHost() && window.location.origin && window.location.origin !== 'null') {
       return path;
     }
-    return CONFIG.DEFAULT_API_BASE.replace(/\/+$/, '') + path;
+    return getEffectiveProxyBaseUrl() + path;
   }
 
   async function apiRequest(path, options) {
@@ -481,6 +500,8 @@
   EA.removeSessionStorage = removeSessionStorage;
   EA.isEmbeddedPreview = isEmbeddedPreview;
   EA.isStandaloneStaticHost = isStandaloneStaticHost;
+  EA.getEffectiveProxyBaseUrl = getEffectiveProxyBaseUrl;
+  EA.setSavedProxyBaseUrl = setSavedProxyBaseUrl;
   EA.resolveApiUrl = resolveApiUrl;
   EA.apiRequest = apiRequest;
   EA.escapeHtml = escapeHtml;

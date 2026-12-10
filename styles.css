@@ -175,114 +175,37 @@ html[data-view="mobile"] .topbar-actions .btn-sm {
   font-size: 0.7rem;
 }
 
-/* Standalone GitHub Pages Finnhub Key Popover */
+/* Standalone GitHub Pages Header Trigger */
+[hidden] {
+  display: none !important;
+}
+
 .standalone-key-slot {
-  position: relative;
   display: inline-flex;
   align-items: center;
 }
 
-.standalone-key-slot:empty {
-  display: none;
-}
-
-.standalone-key-popover {
-  position: fixed;
-  top: 58px;
-  right: 16px;
-  width: min(350px, calc(100vw - 24px));
-  z-index: 90;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
-  padding: 0.875rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
-
-html[data-view="mobile"] .standalone-key-popover {
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
-  width: min(360px, calc(100vw - 24px));
-}
-
-@media (max-width: 640px) {
-  .standalone-key-popover {
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    width: min(360px, calc(100vw - 24px));
-  }
-}
-
-.standalone-key-popover[hidden] {
-  display: none;
-}
-
-.standalone-key-popover-head {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.standalone-key-popover-sub {
-  margin: 0;
-  font-size: 0.75rem;
-  line-height: 1.4;
-  color: var(--text-muted);
-}
-
-.standalone-key-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.standalone-key-input-row {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.standalone-key-input-row .input {
-  flex: 1;
-  min-width: 0;
-}
-
 .standalone-key-remember {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   cursor: pointer;
 }
 
-.standalone-key-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.standalone-key-actions [hidden],
-.standalone-key-share [hidden] {
-  display: none;
-}
-
-.standalone-key-share {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--border);
-}
-
 .standalone-key-status {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
   color: var(--text-muted);
+}
+
+.standalone-key-status.is-error {
+  color: var(--negative);
+}
+
+.standalone-key-status.is-ok {
+  color: var(--positive);
 }
 
 /* Main Content */
@@ -334,20 +257,27 @@ html[data-view="mobile"] .col-lg {
   }
 }
 
-/* Live Sync Bar */
+/* Live Sync Bar & Prominent Inline Connection Panel */
 .live-sync-bar {
   position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 0.75rem;
-  padding: 0.5rem 0.75rem;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.625rem 0.875rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 0.625rem;
   font-size: 0.75rem;
   max-width: 100%;
+}
+
+.sync-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  width: 100%;
 }
 
 .sync-meta {
@@ -358,6 +288,7 @@ html[data-view="mobile"] .col-lg {
 .sync-state {
   color: var(--text-muted);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .sync-state.live {
@@ -391,6 +322,72 @@ html[data-view="mobile"] .col-lg {
   min-height: 32px !important;
   padding: 0.2rem 0.5rem !important;
   font-size: 0.75rem !important;
+}
+
+.sync-key-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.sync-key-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.sync-key-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.sync-key-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.sync-key-form,
+.sync-proxy-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.sync-proxy-row {
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--border);
+}
+
+.sync-proxy-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sync-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.sync-key-row .input {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+
+.sync-key-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
 }
 
 /* Cards */
